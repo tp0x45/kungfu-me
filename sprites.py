@@ -1,6 +1,11 @@
 """
-16-bit Neo-Geo sprite sheet slicer + palette recolorer + smooth continuous
-fallback renderer for KungFu Montenegro v0.9.0.
+16-bit Neo-Geo sprite sheet slicer + palette recolorer + aspect-safe pose
+alignment for KungFu Montenegro v0.9.1.
+
+- Preserves natural aspect ratios across standing, low crouch/sweep, and high
+  diagonal kick poses so limbs never stretch or clip.
+- Gives Player 2 (and AI rivals) warm auburn-brown hair & beard tones
+  (Chuck Norris style) paired with a white gi & red belt.
 """
 
 from __future__ import annotations
@@ -22,22 +27,23 @@ POSE_BLOCK = 5
 
 
 class _NeoGeoSpriteBank:
-    """Loads, segments, and recolors a 6-pose horizontal fighter sprite sheet."""
+    """Loads, segments, aspect-fits, and recolors a 6-pose sprite sheet."""
 
     def __init__(self) -> None:
         self.poses: list[pygame.Surface] = []
         self._recolor_cache: dict[
-            tuple[int, tuple[int, int, int], tuple[int, int, int]], pygame.Surface
+            tuple[int, tuple[int, int, int], tuple[int, int, int], bool],
+            pygame.Surface,
         ] = {}
         self._loaded = False
         self._load_sheet()
 
     def _find_sheet_path(self) -> str | None:
         candidates = [
-            "assets/sprites/fighter_p1",
             "assets/sprite/fighter_p1",
-            "assets/sprites/p1",
+            "assets/sprites/fighter_p1",
             "assets/sprite/p1",
+            "assets/sprites/p1",
             "assets/sprite/fighter",
         ]
         for stem in candidates:
@@ -45,7 +51,7 @@ class _NeoGeoSpriteBank:
                 p = resource_path(stem + ext)
                 if os.path.isfile(p):
                     return p
-        for folder in ("assets/sprites", "assets/sprite"):
+        for folder in ("assets/sprite", "assets/sprites"):
             dpath = resource_path(folder)
             if os.path.isdir(dpath):
                 for fn in sorted(os.listdir(dpath)):
@@ -93,14 +99,28 @@ class _NeoGeoSpriteBank:
         elif len(spans) > 6:
             spans = spans[:6]
 
-        target_h = 194
+        # Measure upright stance height as reference scale so low/high poses
+        # preserve exact proportions without vertical stretching or clipping.
+        cropped_list: list[pygame.Surface] = []
         for x0, x1 in spans:
             sub = rgba.subsurface(pygame.Rect(x0, 0, max(1, x1 - x0), h)).copy()
             bbox = sub.get_bounding_rect(min_alpha=24)
             cropped = sub.subsurface(bbox).copy() if (bbox.width > 4 and bbox.height > 4) else sub
-            scale = target_h / float(max(1, cropped.get_height()))
-            new_w = max(24, int(round(cropped.get_width() * scale)))
-            self.poses.append(pygame.transform.smoothscale(cropped, (new_w, target_h)))
+            cropped_list.append(cropped)
+
+        ref_h = float(max(1, cropped_list[0].get_height()))
+        px_per_unit = 188.0 / ref_h
+
+        for idx, cropped in enumerate(cropped_list):
+            cw, ch = cropped.get_size()
+            new_w = max(24, int(round(cw * px_per_unit)))
+            new_h = max(32, int(round(ch * px_per_unit)))
+            # Cap height cleanly so high kicks/punches never exceed 228px
+            if new_h > 228:
+                cap = 228.0 / float(new_h)
+                new_h = 228
+                new_w = max(24, int(round(new_w * cap)))
+            self.poses.append(pygame.transform.smoothscale(cropped, (new_w, new_h)))
 
         self._loaded = len(self.poses) >= 2
 
@@ -146,16 +166,18 @@ class _NeoGeoSpriteBank:
         pose_idx: int,
         suit_col: tuple[int, int, int],
         shade_col: tuple[int, int, int],
+        auburn_hair: bool = False,
     ) -> pygame.Surface | None:
         if not self._loaded:
             return None
         idx = min(pose_idx, len(self.poses) - 1)
-        key = (idx, suit_col, shade_col)
+        key = (idx, suit_col, shade_col, auburn_hair)
         if key in self._recolor_cache:
             return self._recolor_cache[key]
 
         base = self.poses[idx].copy()
-        if suit_col[0] > 215 and suit_col[1] > 175 and suit_col[2] < 60:
+        is_default_yellow = suit_col[0] > 215 and suit_col[1] > 175 and suit_col[2] < 60
+        if is_default_yellow and not auburn_hair:
             self._recolor_cache[key] = base
             return base
 
@@ -165,7 +187,9 @@ class _NeoGeoSpriteBank:
                 px = base.get_at((x, y))
                 if px.a < 24:
                     continue
-                if px.r > 155 and px.g > 115 and px.b < 95:
+
+                # Recolor yellow suit pixels when non-yellow outfit is chosen
+                if not is_default_yellow and px.r > 155 and px.g > 115 and px.b < 95:
                     lum = min(1.25, max(0.45, px.g / 205.0))
                     if lum < 0.78:
                         nr = min(255, int(shade_col[0] * (lum / 0.75)))
@@ -176,6 +200,18 @@ class _NeoGeoSpriteBank:
                         ng = min(255, int(suit_col[1] * lum))
                         nb = min(255, int(suit_col[2] * lum))
                     base.set_at((x, y), (nr, ng, nb, px.a))
+
+                # Recolor dark hair & beard/jawline pixels into Chuck Norris auburn-brown
+                elif auburn_hair and px.r < 68 and px.g < 64 and px.b < 72:
+                    # Head zone: top ~28% of sprite (hair) or jaw/chin region (beard)
+                    in_head_band = y < int(h * 0.30)
+                    in_beard_band = int(h * 0.14) <= y <= int(h * 0.27)
+                    if in_head_band or in_beard_band:
+                        bright = max(0.55, (px.r + px.g + px.b) / 90.0)
+                        nr = min(255, int(146 * bright))
+                        ng = min(255, int(68 * bright))
+                        nb = min(255, int(30 * bright))
+                        base.set_at((x, y), (nr, ng, nb, px.a))
 
         self._recolor_cache[key] = base
         return base
@@ -296,7 +332,9 @@ def render_fighter_hd(
 ) -> None:
     bank = _get_bank()
     pose_idx = _select_pose_index(f)
-    pose_surf = bank.get_pose(pose_idx, f.suit_color, f.shade_color)
+    # Give P2 / AI fighters distinct Chuck Norris auburn-brown hair & beard
+    use_auburn = bool(f.is_ai or "P2" in f.name.upper())
+    pose_surf = bank.get_pose(pose_idx, f.suit_color, f.shade_color, auburn_hair=use_auburn)
 
     if pose_surf is not None:
         flipped = pygame.transform.flip(pose_surf, f.facing == -1, False)
