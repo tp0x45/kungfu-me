@@ -27,3 +27,11 @@
 * Pose indices `0..5` map to **Stance (`0`)**, **Punch (`1`)**, **Diagonal Punch (`2`)**, **High Kick (`3`)**, **Sweep (`4`)**, and **Block (`5`)**.
 * `sprites.py` removes outer light background pixels via flood-fill and extracts each pose as a connected foreground component so extended limbs stay complete without neighboring fragments bleeding in.
 * Use `python slice_preview.py` to inspect sliced poses under `docs/sliced_poses/` and verify alignment in-game with `F2`.
+
+### Visual Pose Reference
+* **Stance (`#00`):** ![Stance](docs/sliced_poses/pose_00.png)
+* **Punch (`#01`):** ![Punch](docs/sliced_poses/pose_01.png)
+* **Diagonal Punch (`#02`):** ![Diagonal Punch](docs/sliced_poses/pose_02.png)
+* **High Kick (`#03`):** ![High Kick](docs/sliced_poses/pose_03.png)
+* **Sweep (`#04`):** ![Sweep](docs/sliced_poses/pose_04.png)
+* **Block (`#05`):** ![Block](docs/sliced_poses/pose_05.png)
