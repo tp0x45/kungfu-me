@@ -1,8 +1,5 @@
 """
 IK+ style Ball Deflection Bonus Round for KungFu Montenegro.
-Incoming wooden/jade spheres fly toward the fighter from both left and right
-at High (head/chest) or Low (shin/knee) trajectory. The player deflects them
-by facing the ball and holding High Guard (Left/Right) or Low Guard (Down + Left/Right).
 """
 
 from __future__ import annotations
@@ -22,7 +19,7 @@ class IncomingBall:
         self.side = side
         self.high = high
         self.x = 60.0 if side == -1 else float(BASE_WIDTH - 60)
-        self.y = float(FLOOR_Y - (112 if high else 48))
+        self.y = float(FLOOR_Y - (124 if high else 52))
         self.vx = speed if side == -1 else -speed
         self.vy = -60.0
         self.radius = 15
@@ -42,8 +39,6 @@ class IncomingBall:
 
 
 class BonusBallChallenge:
-    """Manages the IK+ Ball Deflection bonus round."""
-
     def __init__(self) -> None:
         self.timer = BONUS_ROUND_SECONDS
         self.spawn_timer = 0.8

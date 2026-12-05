@@ -1,12 +1,22 @@
 """
-Configuration, constants, palettes, fighter outfits, Montenegrin stages,
-belt progression, and IK-style move definitions for KungFu Montenegro v0.7.0.
+Configuration, constants, resource path resolver, palettes, fighter outfits,
+Montenegrin stages, belt progression, and IK-style move definitions (v0.8.0).
 """
+
+import os
+import sys
 
 REPO_NAME = "kungfu-me"
 GAME_TITLE = "KUNGFU MONTENEGRO"
-GAME_SUBTITLE = "16-BIT HD ARCADE MARTIAL ARTS DUEL"
-VERSION = "0.7.0"
+GAME_SUBTITLE = "16-BIT NEO-GEO ARCADE MARTIAL ARTS DUEL"
+VERSION = "0.8.0"
+
+
+def resource_path(relative_path: str) -> str:
+    """Resolve asset paths for both source execution and PyInstaller bundles."""
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, relative_path)
+
 
 # Native 1280x720 16:9 HD arcade resolution
 BASE_WIDTH = 1280
@@ -19,16 +29,16 @@ WINDOW_RESOLUTIONS = [
     (1920, 1080),
 ]
 
-# Arena geometry (1280x720)
-FLOOR_Y = 590
-ARENA_LEFT = 110
-ARENA_RIGHT = BASE_WIDTH - 110
+# Arena geometry (1280x720 calibrated to foreground pier/path/street)
+FLOOR_Y = 626
+ARENA_LEFT = 115
+ARENA_RIGHT = BASE_WIDTH - 115
 GRAVITY = 2650.0
-JUMP_VELOCITY = -910.0
-FLIP_VELOCITY = -960.0
-WALK_SPEED = 315.0
-RETREAT_SPEED = 265.0
-FLIP_SPEED = 460.0
+JUMP_VELOCITY = -920.0
+FLIP_VELOCITY = -970.0
+WALK_SPEED = 320.0
+RETREAT_SPEED = 270.0
+FLIP_SPEED = 470.0
 
 # Input buffer window (seconds) so Up + Left/Right diagonals trigger flips reliably
 JUMP_BUFFER_WINDOW = 0.075
@@ -46,15 +56,15 @@ FIGHTER_OUTFITS = [
     {
         "name": "DRAGON YELLOW",
         "suit": (244, 200, 24),
-        "shade": (172, 126, 10),
-        "highlight": (255, 240, 132),
+        "shade": (168, 122, 8),
+        "highlight": (255, 242, 140),
         "stripe": (20, 20, 26),
         "belt": (20, 20, 26),
     },
     {
         "name": "CLASSIC WHITE GI",
         "suit": (236, 240, 248),
-        "shade": (160, 170, 194),
+        "shade": (156, 166, 190),
         "highlight": (255, 255, 255),
         "stripe": (204, 34, 44),
         "belt": (204, 34, 44),
@@ -62,16 +72,16 @@ FIGHTER_OUTFITS = [
     {
         "name": "ADRIATIC BLUE GI",
         "suit": (42, 98, 184),
-        "shade": (24, 58, 122),
-        "highlight": (96, 158, 242),
+        "shade": (22, 54, 116),
+        "highlight": (102, 164, 246),
         "stripe": (244, 200, 24),
         "belt": (244, 200, 24),
     },
     {
         "name": "SHADOW BLACK",
         "suit": (42, 44, 54),
-        "shade": (22, 24, 30),
-        "highlight": (86, 92, 112),
+        "shade": (20, 22, 28),
+        "highlight": (90, 96, 118),
         "stripe": (214, 44, 52),
         "belt": (214, 44, 52),
     },
@@ -85,10 +95,11 @@ BELT_RANKS = [
     ("BLACK BELT", (20, 20, 26)),
 ]
 
-# Four iconic Montenegrin arenas (1280x720 HD palettes)
+# Four iconic Montenegrin arenas (1280x720 HD + Neo-Geo artwork filenames)
 STAGES = [
     {
         "id": "JADRAN",
+        "asset_stem": "stage_1_jadran",
         "name": "JADRAN COAST - SVETI STEFAN & BAR",
         "short_name": "JADRAN COAST",
         "sky_top": (16, 14, 46),
@@ -96,10 +107,11 @@ STAGES = [
         "sky_low": (232, 106, 52),
         "floor_base": (52, 34, 26),
         "floor_trim": (98, 66, 48),
-        "reflection_alpha": 62,
+        "reflection_alpha": 46,
     },
     {
         "id": "SKADAR",
+        "asset_stem": "stage_2_skadar",
         "name": "SKADAR LAKE - VIRPAZAR & VRANJINA",
         "short_name": "SKADAR LAKE",
         "sky_top": (18, 46, 74),
@@ -107,10 +119,11 @@ STAGES = [
         "sky_low": (172, 210, 186),
         "floor_base": (58, 62, 68),
         "floor_trim": (106, 114, 120),
-        "reflection_alpha": 52,
+        "reflection_alpha": 42,
     },
     {
         "id": "DURMITOR",
+        "asset_stem": "stage_3_durmitor",
         "name": "DURMITOR - CRNO JEZERO & BOBOTOV KUK",
         "short_name": "DURMITOR",
         "sky_top": (12, 20, 48),
@@ -118,10 +131,11 @@ STAGES = [
         "sky_low": (126, 158, 196),
         "floor_base": (44, 48, 56),
         "floor_trim": (88, 98, 106),
-        "reflection_alpha": 44,
+        "reflection_alpha": 38,
     },
     {
         "id": "CITY_KVART",
+        "asset_stem": "stage_4_city_kvart",
         "name": "PODGORICA - CITY KVART NIGHT",
         "short_name": "CITY KVART PG",
         "sky_top": (10, 10, 24),
@@ -129,7 +143,7 @@ STAGES = [
         "sky_low": (38, 28, 68),
         "floor_base": (26, 28, 36),
         "floor_trim": (68, 78, 102),
-        "reflection_alpha": 72,
+        "reflection_alpha": 58,
     },
 ]
 
@@ -139,19 +153,19 @@ DIFFICULTY_LEVELS = {
         "reaction_time": 0.40,
         "block_chance": 0.25,
         "aggression": 0.48,
-        "preferred_range": 124,
+        "preferred_range": 128,
     },
     "BROWN BELT": {
         "reaction_time": 0.23,
         "block_chance": 0.56,
         "aggression": 0.70,
-        "preferred_range": 112,
+        "preferred_range": 116,
     },
     "BLACK BELT": {
         "reaction_time": 0.13,
         "block_chance": 0.82,
         "aggression": 0.86,
-        "preferred_range": 104,
+        "preferred_range": 108,
     },
 }
 
@@ -171,19 +185,19 @@ PALETTE = {
     "text_gold": (255, 212, 71),
     "text_dim": (160, 168, 190),
     "p1_suit": (244, 200, 24),
-    "p1_shade": (172, 126, 10),
-    "p1_highlight": (255, 240, 132),
+    "p1_shade": (168, 122, 8),
+    "p1_highlight": (255, 242, 140),
     "p1_stripe": (20, 20, 26),
     "p1_belt": (20, 20, 26),
     "p2_suit": (236, 240, 248),
-    "p2_shade": (160, 170, 194),
+    "p2_shade": (156, 166, 190),
     "p2_highlight": (255, 255, 255),
     "p2_stripe": (204, 34, 44),
     "p2_belt": (204, 34, 44),
-    "skin": (238, 188, 144),
-    "skin_shade": (184, 132, 94),
+    "skin": (236, 184, 140),
+    "skin_shade": (178, 126, 88),
     "skin_hi": (252, 216, 180),
-    "hair": (24, 20, 22),
+    "hair": (22, 18, 20),
     "outline": (14, 12, 18),
     "ref_vest": (188, 28, 36),
     "ref_gold": (238, 194, 58),
@@ -199,8 +213,8 @@ MOVES = {
         "active": 0.10,
         "recovery": 0.14,
         "points": 0.5,
-        "reach": 92,
-        "height_offset": -118,
+        "reach": 96,
+        "height_offset": -132,
         "box_h": 34,
         "knockback": 150.0,
         "knockdown": False,
@@ -213,8 +227,8 @@ MOVES = {
         "active": 0.12,
         "recovery": 0.18,
         "points": 1.0,
-        "reach": 108,
-        "height_offset": -110,
+        "reach": 114,
+        "height_offset": -124,
         "box_h": 42,
         "knockback": 290.0,
         "knockdown": False,
@@ -227,8 +241,8 @@ MOVES = {
         "active": 0.12,
         "recovery": 0.19,
         "points": 1.0,
-        "reach": 104,
-        "height_offset": -146,
+        "reach": 110,
+        "height_offset": -162,
         "box_h": 44,
         "knockback": 280.0,
         "knockdown": True,
@@ -241,8 +255,8 @@ MOVES = {
         "active": 0.11,
         "recovery": 0.16,
         "points": 0.5,
-        "reach": 96,
-        "height_offset": -68,
+        "reach": 100,
+        "height_offset": -76,
         "box_h": 34,
         "knockback": 170.0,
         "knockdown": False,
@@ -255,8 +269,8 @@ MOVES = {
         "active": 0.13,
         "recovery": 0.21,
         "points": 1.0,
-        "reach": 128,
-        "height_offset": -102,
+        "reach": 136,
+        "height_offset": -114,
         "box_h": 42,
         "knockback": 350.0,
         "knockdown": False,
@@ -269,8 +283,8 @@ MOVES = {
         "active": 0.13,
         "recovery": 0.24,
         "points": 1.0,
-        "reach": 134,
-        "height_offset": -142,
+        "reach": 142,
+        "height_offset": -158,
         "box_h": 44,
         "knockback": 420.0,
         "knockdown": True,
@@ -283,8 +297,8 @@ MOVES = {
         "active": 0.13,
         "recovery": 0.23,
         "points": 1.0,
-        "reach": 124,
-        "height_offset": -38,
+        "reach": 130,
+        "height_offset": -40,
         "box_h": 34,
         "knockback": 270.0,
         "knockdown": True,
@@ -297,8 +311,8 @@ MOVES = {
         "active": 0.14,
         "recovery": 0.21,
         "points": 1.0,
-        "reach": 128,
-        "height_offset": -106,
+        "reach": 136,
+        "height_offset": -118,
         "box_h": 46,
         "knockback": 370.0,
         "knockdown": True,
@@ -311,8 +325,8 @@ MOVES = {
         "active": 0.26,
         "recovery": 0.16,
         "points": 1.0,
-        "reach": 128,
-        "height_offset": -82,
+        "reach": 136,
+        "height_offset": -92,
         "box_h": 48,
         "knockback": 390.0,
         "knockdown": True,

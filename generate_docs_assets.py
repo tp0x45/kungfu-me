@@ -15,7 +15,6 @@ from main import KungFuMontenegroGame
 
 
 def _generate_app_icon() -> None:
-    """Render a crisp 256x256 desktop launcher icon."""
     icon = pygame.Surface((256, 256), pygame.SRCALPHA)
     pygame.draw.rect(icon, (18, 22, 42), (12, 12, 232, 232), border_radius=44)
     pygame.draw.rect(icon, PALETTE["hud_border"], (12, 12, 232, 232), 6, border_radius=44)
@@ -31,7 +30,6 @@ def _generate_app_icon() -> None:
 
 
 def _generate_conceptual_combat_diagram() -> None:
-    """Render a conceptual diagram of the IK 8-way input + frame timing pipeline."""
     surf = pygame.Surface((1120, 500))
     surf.fill((14, 18, 30))
     font_h = pygame.font.SysFont("monospace", 22, bold=True)
@@ -109,7 +107,6 @@ def main() -> None:
     _generate_app_icon()
     _generate_conceptual_combat_diagram()
 
-    # 1. Title Menu screenshot
     game.renderer.set_stage(0)
     game.renderer.render_menu(
         game.screen,
@@ -123,7 +120,6 @@ def main() -> None:
     )
     pygame.image.save(game.screen, "docs/screenshot_menu.png")
 
-    # 2. Render each of the 4 Montenegrin stages in full 1280x720 HD with Referee
     poses = [
         ("HIGH_KICK", "1P TOUR - STAGE 1"),
         ("DIAG_PUNCH", "1P TOUR - STAGE 2"),
@@ -143,7 +139,7 @@ def main() -> None:
         game.p1.start_attack(move_key)
         game.p1.update(MOVES[move_key]["startup"] + 0.02, game.p2)
         game.renderer.set_referee_call("FULL_POINT", "FULL POINT!", 1.4)
-        game.renderer.spawn_hit_sparks(632, 470, 1, blocked=False)
+        game.renderer.spawn_hit_sparks(632, 495, 1, blocked=False)
         game.renderer.render_fight(
             game.screen,
             game.p1,
@@ -157,7 +153,6 @@ def main() -> None:
         fname = f"docs/stage_{idx + 1}_{stage['id'].lower()}.png"
         pygame.image.save(game.screen, fname)
 
-    # 3. Bonus Round screenshot
     game.renderer.set_stage(0)
     game.start_bonus_round(from_tour=False)
     game.p1.state = "BLOCK"
@@ -174,7 +169,6 @@ def main() -> None:
     )
     pygame.image.save(game.screen, "docs/screenshot_bonus.png")
 
-    # 4. Hitbox / Hurtbox diagram on City Kvart stage
     game.renderer.set_stage(3)
     game.p1.reset_position()
     game.p2.reset_position()
@@ -195,7 +189,6 @@ def main() -> None:
     )
     pygame.image.save(game.screen, "docs/diagram_hitboxes.png")
 
-    # 5. Architecture Diagram
     arch = pygame.Surface((1120, 480))
     arch.fill((16, 18, 32))
     font_h = pygame.font.SysFont("monospace", 22, bold=True)
@@ -203,18 +196,18 @@ def main() -> None:
     font_s = pygame.font.SysFont("monospace", 13)
 
     title = font_h.render(
-        "KUNGFU MONTENEGRO (kungfu-me) v0.7.0 - ARCHITECTURE", True, (255, 212, 71)
+        "KUNGFU MONTENEGRO (kungfu-me) v0.8.0 - ARCHITECTURE", True, (255, 212, 71)
     )
     arch.blit(title, (560 - title.get_width() // 2, 20))
 
     boxes = [
         (430, 72, 260, 74, "main.py", "Tour, Clash & Match Loop", "Outfits, Belts & State FSM"),
-        (45, 205, 225, 88, "config.py", "1280x720 HD & IK Moves", "4 MNE Stages, 4 Outfits"),
+        (45, 205, 225, 88, "config.py", "1280x720 HD & IK Moves", "resource_path & STAGES"),
         (315, 205, 225, 88, "fighter.py", "IK Combat & 75ms Buffer", "Flips, Diag Punch, Guard"),
         (585, 205, 225, 88, "bonus.py", "IK+ Ball Deflect Mode", "High/Low Guard Reflexes"),
         (855, 205, 225, 88, "gamepad.py", "USB/BT Joystick Driver", "Hot-Plug 1P/2P Pads"),
-        (170, 345, 240, 84, "sprites.py", "Tapered 4-Tone Sprites", "Fighters + MNE Referee"),
-        (445, 345, 240, 84, "renderer.py", "1280x720 MNE Arenas", "Water Reflections & HUD"),
+        (170, 345, 240, 84, "sprites.py", "1:7 Realistic Sprites", "Fighters + MNE Referee"),
+        (445, 345, 240, 84, "renderer.py", "Neo-Geo Stage Loader", "assets/stages/ Parallax"),
         (720, 345, 240, 84, "audio.py", "FM + Plucked Synth", "Gong, Clash, 7/8 Groove"),
     ]
 
@@ -232,7 +225,7 @@ def main() -> None:
 
     pygame.image.save(arch, "docs/architecture_diagram.png")
     pygame.quit()
-    print("Generated v0.7.0 docs assets and icon in docs/.")
+    print("Generated v0.8.0 docs assets and icon in docs/.")
 
 
 if __name__ == "__main__":

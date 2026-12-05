@@ -25,8 +25,6 @@ from config import (
 
 
 class Fighter:
-    """Represents a martial artist in the 2D duel."""
-
     def __init__(
         self,
         name: str,
@@ -107,12 +105,12 @@ class Fighter:
 
     def get_hurtbox(self) -> pygame.Rect:
         if self.state == "KNOCKDOWN":
-            return pygame.Rect(int(self.x - 48), int(self.y - 34), 96, 34)
+            return pygame.Rect(int(self.x - 54), int(self.y - 36), 108, 36)
         if self.is_crouching:
-            return pygame.Rect(int(self.x - 26), int(self.y - 92), 52, 92)
+            return pygame.Rect(int(self.x - 28), int(self.y - 102), 56, 102)
         if self.state == "FLIP":
-            return pygame.Rect(int(self.x - 28), int(self.y - 110), 56, 72)
-        return pygame.Rect(int(self.x - 24), int(self.y - 148), 48, 148)
+            return pygame.Rect(int(self.x - 30), int(self.y - 124), 60, 80)
+        return pygame.Rect(int(self.x - 26), int(self.y - 172), 52, 172)
 
     def get_active_hitbox(self) -> pygame.Rect | None:
         if self.state != "ATTACK" or not self.current_move or self.move_has_hit:
@@ -125,9 +123,9 @@ class Fighter:
             top = int(self.y + move["height_offset"])
             strike_dir = -self.facing if move.get("reverse") else self.facing
             if strike_dir == 1:
-                left = int(self.x + 12)
+                left = int(self.x + 14)
             else:
-                left = int(self.x - 12 - reach)
+                left = int(self.x - 14 - reach)
             return pygame.Rect(left, top, reach, box_h)
         return None
 
@@ -311,7 +309,7 @@ class Fighter:
         behind = (opponent.x > self.x and self.facing == -1) or (
             opponent.x < self.x and self.facing == 1
         )
-        if behind and dist < 130 and self.ai_timer <= 0:
+        if behind and dist < 134 and self.ai_timer <= 0:
             self.ai_timer = cfg["reaction_time"]
             if self.facing == 1:
                 controls["left"] = True
@@ -320,7 +318,7 @@ class Fighter:
             controls["punch"] = True
             return controls
 
-        if opponent.state == "ATTACK" and dist < 164 and self.ai_timer <= 0:
+        if opponent.state == "ATTACK" and dist < 168 and self.ai_timer <= 0:
             self.ai_timer = cfg["reaction_time"]
             if random.random() < cfg["block_chance"]:
                 if opponent.current_move in ("LOW_PUNCH", "SWEEP"):
@@ -334,7 +332,7 @@ class Fighter:
             self.ai_timer = cfg["reaction_time"] * random.uniform(0.8, 1.3)
             if dist > cfg["preferred_range"] + 30:
                 self.ai_intent = "ADVANCE"
-            elif dist < 58:
+            elif dist < 60:
                 self.ai_intent = random.choice(["JAB", "FRONT_FLIP", "SWEEP"])
             else:
                 if random.random() < cfg["aggression"]:

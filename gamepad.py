@@ -1,7 +1,5 @@
 """
-USB / Bluetooth Gamepad manager for KungFu Montenegro (v0.7.0).
-Supports hot-plugging up to 2 controllers (D-pad or left analog stick +
-Fire / Kick / Start buttons) merged seamlessly with keyboard controls.
+USB / Bluetooth Gamepad manager for KungFu Montenegro (v0.8.0).
 """
 
 from __future__ import annotations
@@ -10,8 +8,6 @@ import pygame
 
 
 class GamepadManager:
-    """Polls connected Pygame joysticks for Player 1 and Player 2."""
-
     def __init__(self) -> None:
         self.joysticks: list[pygame.joystick.Joystick] = []
         self.refresh()
@@ -43,7 +39,6 @@ class GamepadManager:
         return f"{len(self.joysticks)} PADS"
 
     def read_player_controls(self, player_idx: int) -> dict[str, bool]:
-        """Return directional & attack state from gamepad player_idx (0 or 1)."""
         out = {
             "left": False,
             "right": False,
@@ -57,7 +52,6 @@ class GamepadManager:
 
         js = self.joysticks[player_idx]
         try:
-            # Left analog stick
             if js.get_numaxes() >= 2:
                 ax_x = js.get_axis(0)
                 ax_y = js.get_axis(1)
@@ -70,7 +64,6 @@ class GamepadManager:
                 elif ax_y > 0.45:
                     out["down"] = True
 
-            # D-Pad hat
             if js.get_numhats() >= 1:
                 hx, hy = js.get_hat(0)
                 if hx < 0:
@@ -82,7 +75,6 @@ class GamepadManager:
                 elif hy < 0:
                     out["down"] = True
 
-            # Standard face buttons: A/X (0 or 2) = Fire, B/Y (1 or 3) = Kick
             n_btn = js.get_numbuttons()
             if n_btn >= 1 and js.get_button(0):
                 out["punch"] = True

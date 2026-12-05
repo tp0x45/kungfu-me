@@ -50,8 +50,6 @@ Use **Up / Down** (or `W` / `S`) to select a mode, **Left / Right** (or `A` / `D
 
 ![Conceptual Combat Diagram](docs/conceptual_combat_diagram.png)
 
-All directional inputs are relative to your facing direction (**Forward** = toward opponent, **Back** = away from opponent):
-
 | Input | Move | Points | Knockdown | Tactical Role |
 | :--- | :--- | :---: | :---: | :--- |
 | `Fire` (`Space`/`Z`/`F`/Pad) | **Quick Jab** | `0.5` | No | Fast close-range interrupt (`60 ms` startup). |
@@ -65,13 +63,3 @@ All directional inputs are relative to your facing direction (**Forward** = towa
 | `Air + Fire` or `Air + Kick` | **Flying Kick** | `1.0` | Yes | Aerial strike that clears low sweeps. |
 | `Up + Forward` (no button) | **Front Somersault** | — | — | Vaults over the opponent and switches sides! |
 | `Up + Back` (no button) | **Backflip** | — | — | Rapid acrobatic retreat out of danger. |
-
----
-
-## 4. Strike Clashes, IK+ Bonus Round & Referee Rules
-
-![Bonus Round](docs/screenshot_bonus.png)
-
-- **Simultaneous Strike Clash:** If both fighters strike each other at the exact same moment, the attacks parry in mid-air with sparks, metallic *CLASH!* audio, and mutual pushback without awarding points.
-- **Montenegrin Referee:** Stands in the background center, follows the duel, and raises his arm to award **Half Point (`0.5`)** or **Full Point (`1.0`)** calls.
-- **IK+ Ball Deflection Bonus Round:** Green jade spheres fly at **head height**; golden wooden spheres fly at **shin height**. Hold **Left** or **Right** to face and deflect high balls, and **Down + Left** or **Down + Right** to crouch-deflect low balls.

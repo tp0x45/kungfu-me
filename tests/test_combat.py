@@ -1,7 +1,7 @@
 """
-Unit and integration tests for KungFu Montenegro v0.7.0 combat mechanics,
-simultaneous strike clash, outfit cycling, gamepad polling, Montenegrin
-referee state, belt progression, and IK+ ball deflection bonus round.
+Unit and integration tests for KungFu Montenegro v0.8.0 combat mechanics,
+Neo-Geo stage loader fallback, simultaneous strike clash, outfit cycling,
+gamepad polling, Montenegrin referee state, belt progression, and bonus round.
 """
 
 from bonus import BonusBallChallenge, IncomingBall
@@ -54,7 +54,7 @@ def test_full_point_palm_strike_lands_scores_and_triggers_referee() -> None:
 
 def test_simultaneous_strike_clash_deflects_without_points() -> None:
     game = KungFuMontenegroGame(headless=True)
-    game.start_match(4)  # 2P local duel
+    game.start_match(4)
     game.p1.x = 600.0
     game.p2.x = 675.0
 

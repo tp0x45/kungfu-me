@@ -1,18 +1,18 @@
-# KungFu Montenegro (`kungfu-me`) — v0.7.0
+# KungFu Montenegro (`kungfu-me`) — v0.8.0
 
-**KungFu Montenegro** is a native **1280×720 HD** 16-bit arcade martial-arts duel game built in Python and Pygame. Inspired by the classic C64/Amiga *International Karate+* 8-way + Fire control system and *Bruce Lee* street-fighting acrobatics, it features tapered 4-tone cel-shaded fighters, selectable martial-arts outfits, simultaneous strike clashes, USB/Bluetooth gamepad support, an animated Referee in traditional Montenegrin folk costume, *IK+* ball-deflection bonus rounds, belt progression, FM + Karplus-Strong NumPy audio, and four iconic Montenegrin arenas.
+**KungFu Montenegro** is a native **1280×720 HD** 16-bit Neo-Geo style arcade martial-arts duel game built in Python and Pygame. Combining the classic C64/Amiga *International Karate+* 8-way + Fire control system with *Bruce Lee* street-fighting acrobatics, it features 16-bit pixel-art scenic backdrops of Montenegro (`assets/stages/`), realistic 1:7 proportional cel-shaded fighters, selectable outfits, simultaneous strike clashes, USB/Bluetooth gamepad support, an animated Referee in traditional Montenegrin folk costume, *IK+* ball-deflection bonus rounds, belt progression, and FM + Karplus-Strong NumPy audio.
 
 ![Jadran Coast Stage](docs/stage_1_jadran.png)
 
 ## Iconic Montenegrin Arenas & Bonus Mode (1280×720 HD)
 
-| Stage / Mode | Location | Visual & Gameplay Highlights |
+| Stage / Mode | Asset File (`assets/stages/`) | Visual & Gameplay Highlights |
 | :--- | :--- | :--- |
-| **Stage 1** | **Jadran Coast (Sveti Stefan & Bar)** | Golden sunset over the Adriatic Sea, fortified islet, mountain water reflections, sailboat, lighthouse, and seagulls. |
-| **Stage 2** | **Skadar Lake (Virpazar & Vranjina)** | Morning mist over emerald waters, conical lake islands with reflections, stone arches, reeds, water lilies, and drifting *čun*. |
-| **Stage 3** | **Durmitor (Crno Jezero & Bobotov Kuk)** | Alpine twilight with snow-capped limestone peaks, glacial lake reflections, mountain lodge, and pine shoreline. |
-| **Stage 4** | **Podgorica (City Kvart Night)** | Modern night plaza with lit apartment blocks, glass storefronts, neon café/dojo signs, traffic lights, and wet pavement reflections. |
-| **Bonus Round** | **IK+ Ball Deflection Challenge** | Reflex mini-game between Tour stages (and selectable from the menu) where you deflect high and low incoming spheres. |
+| **Stage 1** | `stage_1_jadran.png` / `.jpg` | **Jadran Coast (Sveti Stefan & Bar):** Golden sunset over the Adriatic Sea, fortified islet, mountain reflections, and wooden pier. |
+| **Stage 2** | `stage_2_skadar.png` / `.jpg` | **Skadar Lake (Virpazar & Vranjina):** Misty morning over emerald lake waters, old stone bridge arches, water lilies, wooden boat, and Vranjina islands. |
+| **Stage 3** | `stage_3_durmitor.png` / `.jpg` | **Durmitor (Crno Jezero & Bobotov Kuk):** Alpine twilight with snow-capped limestone peaks, pine forest, glacial lake reflections, and stone trail. |
+| **Stage 4** | `stage_4_city_kvart.png` / `.jpg` | **Podgorica (City Kvart Night):** Modern urban night plaza with illuminated apartment blocks, streetlamps, neon café signs, and wet asphalt reflections. |
+| **Bonus Round** | *Dynamic Stage Overlay* | **IK+ Ball Deflection Challenge:** Reflex mini-game between Tour stages where you deflect high and low incoming spheres. |
 
 | Skadar Lake | Durmitor | IK+ Ball Deflect Bonus |
 | :---: | :---: | :---: |
@@ -24,19 +24,6 @@
 
 ![Architecture Diagram](docs/architecture_diagram.png)
 
-| File / Script | Responsibility |
-| :--- | :--- |
-| `main.py` | Game loop, Montenegro Tour ladder, simultaneous strike clash resolution, belt rank promotion, and input polling. |
-| `config.py` | Native `1280x720` HD constants, four Montenegrin stage definitions (`STAGES`), `FIGHTER_OUTFITS`, `BELT_RANKS`, and `MOVES`. |
-| `fighter.py` | Fighter FSM, 75 ms diagonal input buffer, somersault physics, side-switching, and belt-scaled AI. |
-| `gamepad.py` | Hot-plug USB/Bluetooth `pygame.joystick` driver for Player 1 and Player 2. |
-| `bonus.py` | *IK+*-inspired `BonusBallChallenge` high/low ball deflection mini-game. |
-| `sprites.py` | Tapered 4-tone cel-shaded HD martial artist renderer with sculpted facial profile and Montenegrin folk-costume Referee. |
-| `renderer.py` | Native `1280x720` renderer, parallax Montenegrin backdrops, mountain water reflections, `[F1]` guide, and `[F2]` hitboxes. |
-| `audio.py` | Procedural NumPy FM + Karplus-Strong synthesizer with metallic strike clash and 3-state `[M]` audio toggle. |
-| `build.sh` | Runs `pytest`, regenerates `docs/` assets and icon, and builds standalone binary `dist/kungfu-me` via `PyInstaller`. |
-| `install_desktop.sh` | Installs `kungfu-me` to `~/.local/bin/`, copies the `256x256` icon, and registers a Linux desktop menu launcher. |
-
 ## Installation, Packaging & Quick Start
 
 ```bash
@@ -47,7 +34,7 @@ pip install -r requirements.txt
 # Run automated test suite (12 tests)
 pytest -v
 
-# Build standalone binary & install Linux Mint desktop launcher
+# Build standalone binary (with bundled assets/) & install Linux Mint launcher
 chmod +x build.sh install_desktop.sh
 ./build.sh
 ./install_desktop.sh

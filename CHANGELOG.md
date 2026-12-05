@@ -2,20 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0] - 2026-12-05
+### Added
+- **16-Bit Neo-Geo Scenic Backdrop Loader (`renderer.py`):** Automatically loads high-detail pixel-art backgrounds from `assets/stages/` (`stage_1_jadran`, `stage_2_skadar`, `stage_3_durmitor`, `stage_4_city_kvart` in `.png` or `.jpg`/`.jpeg`) with smooth horizontal camera parallax and automatic procedural fallback.
+- **PyInstaller Bundle Resource Resolver (`config.py`, `build.sh`):** Bundles `assets/` inside the standalone Linux binary via `--add-data "assets:assets"` and resolves paths via `sys._MEIPASS`.
+
+### Changed
+- **Realistic Anatomical Proportions & 5-Tone Shading (`sprites.py`):** Upgraded fighters to realistic 1:7 head-to-body proportions (~185 px tall in 1280x720 HD), defined pectoral/abdominal shading, tapered deltoid/bicep/forearm and thigh/calf musculature, detailed martial-arts footwear, and refined Montenegrin folk-costume Referee proportions.
+
 ## [0.7.0] - 2026-12-05
 ### Added
-- **USB / Bluetooth Gamepad Support (`gamepad.py`):** Hot-plug `pygame.joystick` manager supporting up to two gamepads (D-pad or left analog stick + Fire/Kick buttons) alongside keyboard controls and menu navigation.
-- **Simultaneous Strike Clash / Parry (`main.py`, `audio.py`):** When both fighters' active hitboxes collide in the same frame window, both strikes deflect off each other with a metallic `CLASH!` ring, hit-stop, sparks, and mutual recoil without awarding points.
-- **Fighter Outfit / Gi Selector (`[C]` in Menu):** Cycle Player 1's martial-arts attire before a match between *Dragon Yellow*, *Traditional White Gi*, *Adriatic Blue Gi*, and *Shadow Black*.
-
-### Fixed
-- Initialized `pygame` and `pygame.font` prior to rendering icons/diagrams in `generate_docs_assets.py`.
-- Updated combat tests in `tests/test_combat.py` so defender movement state accurately tests unguarded strikes alongside neutral/retreat guard tests.
+- USB / Bluetooth Gamepad support (`gamepad.py`), simultaneous Strike Clash parries, and `[C]` selectable fighter outfits.
 
 ## [0.6.0] - 2026-12-05
 ### Added
-- Standalone Linux packaging (`build.sh` and `install_desktop.sh`), tapered 4-tone cel-shaded fighters, water reflections, Karplus-Strong plucked synth voice, and conceptual combat diagram.
-
-## [0.5.0] - 2026-12-05
-### Added
-- Montenegrin folk-costume Referee, *IK+* Ball Deflection Bonus Round (`bonus.py`), and Tour belt rank progression.
+- Linux Mint `build.sh` & `install_desktop.sh`, Karplus-Strong plucked synth voice, and conceptual combat diagram.

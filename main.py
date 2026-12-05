@@ -1,8 +1,8 @@
 """
-Main entry point and state machine for KungFu Montenegro (kungfu-me) v0.7.0.
-Features USB/Bluetooth Gamepad support, simultaneous Strike Clash parries,
-selectable fighter outfits ([C]), Montenegrin Referee, IK+ Ball Deflection
-Bonus Round, dynamic Tour belt progression, and native 1280x720 HD visuals.
+Main entry point and state machine for KungFu Montenegro (kungfu-me) v0.8.0.
+Features 16-bit Neo-Geo scenic backdrops (assets/stages/), realistic 1:7
+proportional HD fighters, USB/Bluetooth Gamepad support, simultaneous Strike Clash
+parries, selectable outfits ([C]), Montenegrin Referee, and IK+ Bonus Round.
 """
 
 from __future__ import annotations
@@ -277,13 +277,9 @@ class KungFuMontenegroGame:
         self.sound.play("gong")
 
     def resolve_combat(self) -> None:
-        """
-        Check simultaneous strike clash first, then active hitboxes vs hurtboxes.
-        """
         hb1 = self.p1.get_active_hitbox()
         hb2 = self.p2.get_active_hitbox()
 
-        # Simultaneous Strike Clash!
         if hb1 and hb2 and hb1.colliderect(hb2):
             self.p1.move_has_hit = True
             self.p2.move_has_hit = True
@@ -295,7 +291,7 @@ class KungFuMontenegroGame:
             self.p2.vx = -self.p2.facing * 180.0
 
             clash_x = (self.p1.x + self.p2.x) * 0.5
-            clash_y = min(self.p1.y, self.p2.y) - 102
+            clash_y = min(self.p1.y, self.p2.y) - 108
             self.sound.play("clash")
             self.renderer.spawn_hit_sparks(clash_x, clash_y, 1, blocked=False)
             self.renderer.spawn_hit_sparks(clash_x, clash_y, -1, blocked=False)
@@ -313,7 +309,7 @@ class KungFuMontenegroGame:
                 outcome = defender.apply_hit(attacker, move_key)
 
                 contact_x = (attacker.x + defender.x) * 0.5
-                contact_y = defender.y - 92
+                contact_y = defender.y - 104
 
                 if outcome == "BLOCKED":
                     self.sound.play("block")
