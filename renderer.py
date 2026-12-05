@@ -1,7 +1,8 @@
 """
-16-bit arcade pixel-art renderer for KungFu Montenegro.
-Combines crisp 2x pixel-art martial artist sprites with four authentic
-Montenegrin stages, floor reflections, spark particles, and retro HUD.
+Native 1280x720 HD 16-bit arcade renderer for KungFu Montenegro.
+Renders four rich, high-resolution Montenegrin stages with layered parallax,
+animated environmental details, articulated HD fighters, floor reflections,
+spark particles, and optional [F2] hitbox visualizer.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from config import (
     VERSION,
 )
 from fighter import Fighter
-from sprites import SpriteSheetBank
+from sprites import render_fighter_hd
 
 
 class Particle:
@@ -34,7 +35,7 @@ class Particle:
         vy: float,
         color: tuple[int, int, int],
         life: float,
-        size: int = 3,
+        size: int = 5,
     ) -> None:
         self.x = x
         self.y = y
@@ -49,12 +50,12 @@ class Particle:
         self.life -= dt
         self.x += self.vx * dt
         self.y += self.vy * dt
-        self.vy += 260.0 * dt
+        self.vy += 480.0 * dt
         return self.life > 0
 
 
 class ArcadeRenderer:
-    """Renders onto a 640x360 canvas and scales cleanly to target display."""
+    """Renders natively at 1280x720 HD and scales cleanly to target display."""
 
     def __init__(self) -> None:
         self.canvas = pygame.Surface((BASE_WIDTH, BASE_HEIGHT))
@@ -62,7 +63,6 @@ class ArcadeRenderer:
         self.stage_backdrops: list[pygame.Surface] = [
             self._build_stage_backdrop(i) for i in range(len(STAGES))
         ]
-        self.sprite_banks: dict[str, SpriteSheetBank] = {}
         self.particles: list[Particle] = []
         self.shake_timer: float = 0.0
         self.shake_intensity: float = 0.0
@@ -70,21 +70,10 @@ class ArcadeRenderer:
         self.banner_subtext: str = ""
         self.banner_timer: float = 0.0
 
-        self.font_title = pygame.font.SysFont("monospace", 30, bold=True)
-        self.font_large = pygame.font.SysFont("monospace", 22, bold=True)
-        self.font_med = pygame.font.SysFont("monospace", 14, bold=True)
-        self.font_small = pygame.font.SysFont("monospace", 11, bold=True)
-
-    def _get_sprite_bank(self, f: Fighter) -> SpriteSheetBank:
-        key = f"{f.suit_color}_{f.belt_color}"
-        if key not in self.sprite_banks:
-            self.sprite_banks[key] = SpriteSheetBank(
-                suit_color=f.suit_color,
-                shade_color=f.shade_color,
-                stripe_color=f.stripe_color,
-                belt_color=f.belt_color,
-            )
-        return self.sprite_banks[key]
+        self.font_title = pygame.font.SysFont("monospace", 54, bold=True)
+        self.font_large = pygame.font.SysFont("monospace", 38, bold=True)
+        self.font_med = pygame.font.SysFont("monospace", 24, bold=True)
+        self.font_small = pygame.font.SysFont("monospace", 18, bold=True)
 
     @property
     def current_stage(self) -> dict:
@@ -97,7 +86,7 @@ class ArcadeRenderer:
         self.stage_index = (self.stage_index + 1) % len(STAGES)
         return self.current_stage
 
-    def trigger_shake(self, duration: float = 0.14, intensity: float = 4.0) -> None:
+    def trigger_shake(self, duration: float = 0.14, intensity: float = 7.0) -> None:
         self.shake_timer = duration
         self.shake_intensity = intensity
 
@@ -109,17 +98,17 @@ class ArcadeRenderer:
     def spawn_hit_sparks(
         self, x: float, y: float, direction: int, blocked: bool = False
     ) -> None:
-        count = 10 if blocked else 18
+        count = 14 if blocked else 24
         colors = (
             [(140, 210, 255), (235, 248, 255)]
             if blocked
             else [(255, 235, 95), (255, 145, 45), (255, 255, 255)]
         )
         for _ in range(count):
-            speed = random.uniform(60, 220)
+            speed = random.uniform(120, 420)
             angle = random.uniform(-0.9, 0.9)
             vx = direction * math.cos(angle) * speed
-            vy = math.sin(angle) * speed - random.uniform(20, 90)
+            vy = math.sin(angle) * speed - random.uniform(40, 170)
             self.particles.append(
                 Particle(
                     x=x,
@@ -127,22 +116,22 @@ class ArcadeRenderer:
                     vx=vx,
                     vy=vy,
                     color=random.choice(colors),
-                    life=random.uniform(0.18, 0.36),
-                    size=random.choice([2, 3]),
+                    life=random.uniform(0.20, 0.40),
+                    size=random.choice([4, 6]),
                 )
             )
 
     def spawn_dust(self, x: float, y: float) -> None:
-        for _ in range(6):
+        for _ in range(10):
             self.particles.append(
                 Particle(
-                    x=x + random.uniform(-8, 8),
-                    y=y - 2,
-                    vx=random.uniform(-45, 45),
-                    vy=random.uniform(-45, -10),
+                    x=x + random.uniform(-18, 18),
+                    y=y - 4,
+                    vx=random.uniform(-90, 90),
+                    vy=random.uniform(-90, -20),
                     color=(190, 175, 155),
-                    life=random.uniform(0.2, 0.35),
-                    size=2,
+                    life=random.uniform(0.22, 0.38),
+                    size=4,
                 )
             )
 
@@ -166,9 +155,10 @@ class ArcadeRenderer:
     def _build_stage_backdrop(self, idx: int) -> pygame.Surface:
         st = STAGES[idx]
         surf = pygame.Surface((BASE_WIDTH, BASE_HEIGHT))
+        horizon_y = 468
 
-        for y in range(236):
-            ratio = y / 236.0
+        for y in range(horizon_y):
+            ratio = y / float(horizon_y)
             if ratio < 0.55:
                 c = self._lerp_color(st["sky_top"], st["sky_mid"], ratio / 0.55)
             else:
@@ -177,63 +167,103 @@ class ArcadeRenderer:
 
         sid = st["id"]
         if sid == "JADRAN":
-            pygame.draw.circle(surf, (255, 150, 72), (320, 165), 46)
-            pygame.draw.circle(surf, (255, 232, 145), (320, 165), 34)
-            for sy in range(168, 200, 5):
-                pygame.draw.line(surf, st["sky_low"], (270, sy), (370, sy), 2)
-            ridge = [
-                (0, 230), (0, 180), (95, 146), (190, 188),
-                (290, 162), (410, 195), (520, 152), (640, 176), (640, 230),
+            # Large glowing Adriatic sun with retro scanline bands
+            pygame.draw.circle(surf, (255, 140, 68), (640, 330), 104)
+            pygame.draw.circle(surf, (255, 195, 102), (640, 330), 84)
+            pygame.draw.circle(surf, (255, 240, 165), (640, 330), 66)
+            for sy in range(334, 405, 9):
+                pygame.draw.line(surf, st["sky_low"], (530, sy), (750, sy), 3)
+
+            # Distant coastal mountain range (Lovcen / Rumija)
+            far_ridge = [
+                (0, 462), (0, 368), (160, 312), (340, 376),
+                (520, 326), (760, 388), (980, 304), (1160, 356),
+                (1280, 332), (1280, 462),
             ]
-            pygame.draw.polygon(surf, (36, 24, 54), ridge)
-            pygame.draw.rect(surf, (24, 42, 78), (0, 230, BASE_WIDTH, 62))
+            pygame.draw.polygon(surf, (44, 28, 66), far_ridge)
+            near_ridge = [
+                (0, 462), (0, 398), (220, 354), (440, 412),
+                (680, 384), (910, 342), (1120, 394), (1280, 372), (1280, 462),
+            ]
+            pygame.draw.polygon(surf, (30, 20, 48), near_ridge)
+
+            # Deep Adriatic Sea
+            for wy in range(462, FLOOR_Y):
+                t = (wy - 462) / float(FLOOR_Y - 462)
+                sc = self._lerp_color((32, 54, 96), (18, 32, 64), t)
+                pygame.draw.line(surf, sc, (0, wy), (BASE_WIDTH, wy))
 
         elif sid == "SKADAR":
-            pygame.draw.circle(surf, (252, 244, 210), (475, 118), 26)
+            pygame.draw.circle(surf, (252, 244, 210), (960, 224), 48)
+            # Prokletije mountain range across Skadar Lake
             prokletije = [
-                (0, 224), (60, 172), (130, 190), (210, 155),
-                (300, 184), (390, 148), (490, 180), (580, 158), (640, 182), (640, 224),
+                (0, 456), (110, 344), (240, 382), (410, 306),
+                (590, 368), (780, 294), (980, 360), (1150, 316),
+                (1280, 358), (1280, 456),
             ]
-            pygame.draw.polygon(surf, (78, 118, 132), prokletije)
-            pygame.draw.polygon(surf, (34, 74, 62), [(130, 228), (195, 166), (265, 228)])
-            pygame.draw.polygon(surf, (42, 86, 68), [(355, 228), (425, 158), (505, 228)])
-            pygame.draw.rect(surf, (28, 86, 92), (0, 228, BASE_WIDTH, 64))
+            pygame.draw.polygon(surf, (82, 124, 138), prokletije)
+            # Iconic twin conical islands (Vranjina & Lesendro)
+            pygame.draw.polygon(surf, (34, 76, 64), [(240, 458), (380, 326), (530, 458)])
+            pygame.draw.polygon(surf, (46, 94, 74), [(380, 326), (440, 458), (530, 458)])
+            pygame.draw.polygon(surf, (38, 84, 66), [(710, 458), (855, 312), (1010, 458)])
+            pygame.draw.polygon(surf, (52, 102, 78), [(855, 312), (925, 458), (1010, 458)])
+
+            # Emerald lake water
+            for wy in range(458, FLOOR_Y):
+                t = (wy - 458) / float(FLOOR_Y - 458)
+                lc = self._lerp_color((36, 98, 102), (22, 66, 74), t)
+                pygame.draw.line(surf, lc, (0, wy), (BASE_WIDTH, wy))
 
         elif sid == "DURMITOR":
-            pygame.draw.circle(surf, (236, 242, 255), (150, 96), 20)
+            pygame.draw.circle(surf, (238, 244, 255), (290, 184), 38)
+            # Jagged limestone peaks of Durmitor & Bobotov Kuk
             peaks = [
-                (0, 228), (45, 150), (110, 178), (185, 108),
-                (245, 162), (325, 92), (395, 158), (470, 114),
-                (555, 168), (640, 134), (640, 228),
+                (0, 458), (90, 298), (210, 356), (365, 206),
+                (490, 318), (650, 174), (790, 312), (945, 222),
+                (1110, 334), (1280, 266), (1280, 458),
             ]
-            pygame.draw.polygon(surf, (48, 62, 88), peaks)
-            pygame.draw.polygon(surf, (226, 236, 248), [(185, 108), (166, 132), (188, 128), (204, 135)])
-            pygame.draw.polygon(surf, (226, 236, 248), [(325, 92), (302, 124), (326, 118), (348, 126)])
-            pygame.draw.polygon(surf, (226, 236, 248), [(470, 114), (452, 138), (472, 134), (490, 140)])
-            pygame.draw.rect(surf, (18, 48, 62), (0, 228, BASE_WIDTH, 64))
+            pygame.draw.polygon(surf, (48, 64, 92), peaks)
+            # Crisp snow caps & sunlit facets
+            snow_caps = [
+                [(365, 206), (326, 258), (368, 248), (404, 262)],
+                [(650, 174), (602, 242), (652, 230), (698, 246)],
+                [(945, 222), (906, 272), (948, 264), (986, 276)],
+            ]
+            for cap in snow_caps:
+                pygame.draw.polygon(surf, (230, 240, 252), cap)
+
+            # Crno Jezero (Black Lake) deep glacial water
+            for wy in range(458, FLOOR_Y):
+                t = (wy - 458) / float(FLOOR_Y - 458)
+                wc = self._lerp_color((20, 56, 72), (12, 36, 48), t)
+                pygame.draw.line(surf, wc, (0, wy), (BASE_WIDTH, wy))
 
         elif sid == "CITY_KVART":
             rng = random.Random(1972)
-            for _ in range(38):
-                sx = rng.randint(10, BASE_WIDTH - 10)
-                sy = rng.randint(42, 145)
-                surf.set_at((sx, sy), (210, 220, 245))
+            for _ in range(75):
+                sx = rng.randint(16, BASE_WIDTH - 16)
+                sy = rng.randint(84, 290)
+                r = rng.choice([1, 2])
+                pygame.draw.circle(surf, (215, 225, 248), (sx, sy), r)
 
+            # Podgorica City Kvart modern residential & commercial blocks
             buildings = [
-                (18, 124, 92, 168, (22, 26, 44)),
-                (122, 104, 108, 188, (28, 32, 54)),
-                (248, 132, 96, 160, (20, 24, 42)),
-                (362, 98, 116, 194, (26, 30, 52)),
-                (494, 118, 128, 174, (22, 26, 46)),
+                (30, 248, 186, 342, (22, 26, 44)),
+                (238, 204, 218, 386, (28, 32, 54)),
+                (486, 262, 196, 328, (20, 24, 42)),
+                (714, 192, 236, 398, (26, 30, 52)),
+                (978, 232, 268, 358, (22, 26, 46)),
             ]
             for bx, by, bw, bh, bcol in buildings:
                 pygame.draw.rect(surf, bcol, (bx, by, bw, bh))
-                pygame.draw.rect(surf, (46, 54, 84), (bx, by, bw, bh), 1)
-                for wy in range(by + 12, FLOOR_Y - 18, 16):
-                    for wx in range(bx + 10, bx + bw - 14, 18):
-                        lit = rng.random() < 0.45
-                        wcol = (255, 214, 110) if lit else (16, 18, 32)
-                        pygame.draw.rect(surf, wcol, (wx, wy, 9, 8))
+                pygame.draw.rect(surf, (50, 58, 90), (bx, by, bw, bh), 2)
+                for wy in range(by + 22, FLOOR_Y - 34, 30):
+                    for wx in range(bx + 18, bx + bw - 26, 34):
+                        lit = rng.random() < 0.48
+                        wcol = (255, 216, 118) if lit else (16, 18, 32)
+                        pygame.draw.rect(surf, wcol, (wx, wy, 18, 15))
+                        if lit:
+                            pygame.draw.rect(surf, (255, 242, 190), (wx + 2, wy + 2, 6, 5))
 
         return surf
 
@@ -246,125 +276,108 @@ class ArcadeRenderer:
         sid = st["id"]
 
         if sid == "JADRAN":
-            isle_x = int(148 + parallax)
-            pygame.draw.ellipse(self.canvas, (30, 22, 42), (isle_x, 196, 68, 36))
-            pygame.draw.line(self.canvas, (30, 22, 42), (isle_x - 24, 226), (isle_x + 12, 222), 4)
-            lh_x = int(508 + parallax)
-            pygame.draw.rect(self.canvas, (30, 22, 42), (lh_x, 172, 10, 58))
-            pygame.draw.circle(self.canvas, (255, 232, 130), (lh_x + 5, 170), 4)
-            for row in range(6):
-                wy = 236 + row * 9
-                w = 56 - row * 6 + int(math.sin(elapsed * 3.0 + row) * 6)
-                wx = int(BASE_WIDTH // 2 - w // 2 + math.sin(elapsed * 2.0 + row) * 4)
-                pygame.draw.line(self.canvas, (238, 134, 74), (wx, wy), (wx + w, wy), 2)
+            # Sveti Stefan fortified islet & stone causeway
+            isle_x = int(285 + parallax)
+            pygame.draw.ellipse(self.canvas, (34, 24, 46), (isle_x, 394, 146, 72))
+            # Terracotta roofs on Sveti Stefan
+            for rx in range(isle_x + 22, isle_x + 118, 18):
+                pygame.draw.rect(self.canvas, (148, 62, 48), (rx, 412, 12, 8))
+            pygame.draw.line(self.canvas, (38, 28, 52), (isle_x - 52, 456), (isle_x + 24, 448), 7)
+
+            # Bar harbor lighthouse on right
+            lh_x = int(1015 + parallax)
+            pygame.draw.rect(self.canvas, (32, 24, 44), (lh_x, 344, 18, 118))
+            pygame.draw.circle(self.canvas, (255, 236, 140), (lh_x + 9, 340), 8)
+
+            # Animated seagulls
+            for g in range(3):
+                gx = int((340 + g * 190 + elapsed * 24) % BASE_WIDTH)
+                gy = int(170 + g * 24 + math.sin(elapsed * 4.0 + g) * 6)
+                pygame.draw.arc(self.canvas, (45, 28, 56), (gx, gy, 16, 10), 0.2, 2.9, 2)
+                pygame.draw.arc(self.canvas, (45, 28, 56), (gx + 14, gy, 16, 10), 0.2, 2.9, 2)
+
+            # Sunset water shimmer
+            for row in range(7):
+                wy = 474 + row * 16
+                w = 128 - row * 12 + int(math.sin(elapsed * 3.0 + row) * 12)
+                wx = int(BASE_WIDTH // 2 - w // 2 + math.sin(elapsed * 2.0 + row) * 8)
+                pygame.draw.line(self.canvas, (242, 138, 76), (wx, wy), (wx + w, wy), 3)
 
         elif sid == "SKADAR":
-            bridge_x = int(75 + parallax)
-            pygame.draw.rect(self.canvas, (62, 68, 74), (bridge_x, 214, 150, 14))
+            # Stone bridge arches (Virpazar)
+            bridge_x = int(140 + parallax)
+            pygame.draw.rect(self.canvas, (66, 72, 80), (bridge_x, 428, 310, 28))
             for arch in range(3):
                 pygame.draw.circle(
-                    self.canvas, (28, 86, 92), (bridge_x + 28 + arch * 46, 228), 14
+                    self.canvas, (36, 98, 102), (bridge_x + 56 + arch * 96, 458), 28
                 )
-            boat_x = int(340 + math.sin(elapsed * 0.45) * 35 + parallax)
+            # Drifting traditional wooden boat (cun)
+            boat_x = int(680 + math.sin(elapsed * 0.45) * 70 + parallax)
             pygame.draw.polygon(
                 self.canvas,
-                (52, 34, 24),
-                [(boat_x - 24, 246), (boat_x + 24, 246), (boat_x + 16, 253), (boat_x - 16, 253)],
+                (56, 36, 24),
+                [(boat_x - 48, 494), (boat_x + 48, 494), (boat_x + 32, 508), (boat_x - 32, 508)],
             )
-            for lx in (110, 145, 480, 520, 545):
-                pygame.draw.ellipse(self.canvas, (44, 128, 72), (lx, 266, 16, 6))
+            # Water lilies
+            for lx, ly in ((210, 536), (275, 554), (940, 532), (1020, 556), (1085, 540)):
+                pygame.draw.ellipse(self.canvas, (44, 134, 74), (lx, ly, 32, 11))
+                pygame.draw.circle(self.canvas, (250, 238, 220), (lx + 16, ly + 3), 3)
 
         elif sid == "DURMITOR":
-            for tx in range(-10, BASE_WIDTH + 20, 26):
+            # Dense pine forest along Crno Jezero shoreline
+            for tx in range(-20, BASE_WIDTH + 40, 44):
                 px = int(tx + parallax * 1.2)
-                h = 34 + (tx % 17)
+                h = 68 + (tx % 33)
                 pygame.draw.polygon(
                     self.canvas,
-                    (18, 44, 34),
-                    [(px, 228), (px + 11, 228 - h), (px + 22, 228)],
+                    (18, 46, 36),
+                    [(px, 458), (px + 20, 458 - h), (px + 40, 458)],
                 )
-            for row in range(5):
-                wy = 238 + row * 10
-                wx = int(180 + math.sin(elapsed * 1.8 + row) * 14)
-                pygame.draw.line(self.canvas, (56, 112, 134), (wx, wy), (wx + 90, wy), 2)
+                pygame.draw.polygon(
+                    self.canvas,
+                    (26, 62, 48),
+                    [(px + 4, 458 - h * 0.35), (px + 20, 458 - h), (px + 36, 458 - h * 0.35)],
+                )
+            # Glacial lake ripples
+            for row in range(6):
+                wy = 476 + row * 18
+                wx = int(380 + math.sin(elapsed * 1.8 + row) * 28)
+                pygame.draw.line(self.canvas, (62, 122, 146), (wx, wy), (wx + 180, wy), 3)
 
         elif sid == "CITY_KVART":
-            neon1_x = int(146 + parallax)
-            pygame.draw.rect(self.canvas, (220, 48, 92), (neon1_x, 218, 56, 14), 2)
-            lbl1 = self.font_small.render("CAFE", True, (255, 110, 150))
-            self.canvas.blit(lbl1, (neon1_x + 12, 220))
+            # Neon cafe & dojo signs
+            neon1_x = int(285 + parallax)
+            pygame.draw.rect(self.canvas, (226, 52, 98), (neon1_x, 432, 118, 28), 3)
+            lbl1 = self.font_small.render("CAFE BAR", True, (255, 120, 160))
+            self.canvas.blit(lbl1, (neon1_x + 14, 437))
 
-            neon2_x = int(392 + parallax)
-            pygame.draw.rect(self.canvas, (48, 210, 235), (neon2_x, 214, 68, 14), 2)
-            lbl2 = self.font_small.render("DOJO PG", True, (120, 238, 255))
-            self.canvas.blit(lbl2, (neon2_x + 10, 216))
+            neon2_x = int(780 + parallax)
+            pygame.draw.rect(self.canvas, (52, 216, 240), (neon2_x, 424, 136, 28), 3)
+            lbl2 = self.font_small.render("DOJO PG", True, (130, 242, 255))
+            self.canvas.blit(lbl2, (neon2_x + 26, 429))
 
-            for lx in (95, 320, 545):
+            # Street lamps with warm light cones
+            for lx in (190, 640, 1090):
                 lamp_x = int(lx + parallax * 1.1)
-                pygame.draw.rect(self.canvas, (55, 62, 82), (lamp_x - 2, 198, 4, 94))
-                pygame.draw.circle(self.canvas, (255, 226, 140), (lamp_x, 196), 5)
+                pygame.draw.rect(self.canvas, (58, 66, 88), (lamp_x - 3, 396, 6, 194))
+                glow = pygame.Surface((120, 190), pygame.SRCALPHA)
+                pygame.draw.polygon(
+                    glow, (255, 224, 130, 22), [(60, 0), (0, 190), (120, 190)]
+                )
+                self.canvas.blit(glow, (lamp_x - 60, 396))
+                pygame.draw.circle(self.canvas, (255, 232, 150), (lamp_x, 392), 9)
 
+        # Ground / Pier / Stone Path / Wet Asphalt
         pygame.draw.rect(
             self.canvas, st["floor_base"], (0, FLOOR_Y, BASE_WIDTH, BASE_HEIGHT - FLOOR_Y)
         )
         pygame.draw.line(
-            self.canvas, st["floor_trim"], (0, FLOOR_Y), (BASE_WIDTH, FLOOR_Y), 3
+            self.canvas, st["floor_trim"], (0, FLOOR_Y), (BASE_WIDTH, FLOOR_Y), 5
         )
-        for px in range(20, BASE_WIDTH, 48):
+        for px in range(40, BASE_WIDTH, 96):
             pygame.draw.line(
-                self.canvas, st["floor_trim"], (px, FLOOR_Y + 3), (px - 10, BASE_HEIGHT), 1
+                self.canvas, st["floor_trim"], (px, FLOOR_Y + 5), (px - 20, BASE_HEIGHT), 2
             )
-
-    def _resolve_pose_name(self, f: Fighter) -> str:
-        if f.state == "KNOCKDOWN":
-            return "KNOCKDOWN"
-        if f.state == "HITSTUN":
-            return "HITSTUN"
-        if f.state == "BLOCK":
-            return "BLOCK"
-        if f.state == "ATTACK" and f.current_move:
-            if f.current_move == "LOW_PUNCH":
-                return "JAB"
-            return f.current_move
-        if f.state == "FLIP":
-            return "JUMP"
-        if not f.on_ground:
-            return "JUMP"
-        if f.state == "CROUCH":
-            return "CROUCH"
-        if f.state == "WALK":
-            frame = int(f.anim_time * 10.0) % 2
-            return "WALK_1" if frame == 0 else "WALK_2"
-        return "IDLE"
-
-    def _draw_fighter(self, f: Fighter, is_reflection: bool = False) -> None:
-        bank = self._get_sprite_bank(f)
-        pose = self._resolve_pose_name(f)
-        angle = f.flip_angle if f.state == "FLIP" else 0.0
-        sprite = bank.get_sprite(pose, f.facing, angle=angle)
-
-        x = int(f.x)
-        y = int(f.y)
-
-        if is_reflection:
-            alpha = self.current_stage["reflection_alpha"]
-            flipped = pygame.transform.flip(sprite, False, True)
-            flipped.set_alpha(alpha)
-            rect = flipped.get_rect(midtop=(x, FLOOR_Y + 2))
-            self.canvas.blit(flipped, rect.topleft)
-            return
-
-        shadow_w = 34 if f.on_ground else max(14, int(34 - (FLOOR_Y - f.y) * 0.14))
-        pygame.draw.ellipse(
-            self.canvas, (18, 16, 20), (x - shadow_w // 2, FLOOR_Y - 3, shadow_w, 7)
-        )
-
-        bob = int(math.sin(f.anim_time * 7.0) * 1.5) if f.state == "IDLE" else 0
-        if abs(angle) > 1.0:
-            rect = sprite.get_rect(center=(x, y - 34))
-        else:
-            rect = sprite.get_rect(midbottom=(x, y + bob))
-        self.canvas.blit(sprite, rect.topleft)
 
     def _draw_hud(
         self,
@@ -374,30 +387,30 @@ class ArcadeRenderer:
         mode_text: str,
         audio_label: str,
     ) -> None:
-        pygame.draw.rect(self.canvas, PALETTE["hud_bg"], (0, 0, BASE_WIDTH, 38))
-        pygame.draw.line(self.canvas, PALETTE["hud_border"], (0, 38), (BASE_WIDTH, 38), 2)
+        pygame.draw.rect(self.canvas, PALETTE["hud_bg"], (0, 0, BASE_WIDTH, 72))
+        pygame.draw.line(self.canvas, PALETTE["hud_border"], (0, 72), (BASE_WIDTH, 72), 3)
 
         p1_lbl = self.font_med.render(p1.name, True, PALETTE["text_gold"])
-        self.canvas.blit(p1_lbl, (16, 6))
-        self._draw_point_orbs(16, 23, p1.score, PALETTE["p1_suit"])
+        self.canvas.blit(p1_lbl, (32, 10))
+        self._draw_point_orbs(32, 42, p1.score, PALETTE["p1_suit"])
 
         p2_lbl = self.font_med.render(p2.name, True, PALETTE["text_light"])
-        self.canvas.blit(p2_lbl, (BASE_WIDTH - 16 - p2_lbl.get_width(), 6))
+        self.canvas.blit(p2_lbl, (BASE_WIDTH - 32 - p2_lbl.get_width(), 10))
         self._draw_point_orbs(
-            BASE_WIDTH - 16 - int(POINTS_TO_WIN) * 18, 23, p2.score, PALETTE["p2_belt"]
+            BASE_WIDTH - 32 - int(POINTS_TO_WIN) * 34, 42, p2.score, PALETTE["p2_belt"]
         )
 
         sec = max(0, int(math.ceil(round_timer)))
         timer_surf = self.font_large.render(f"{sec:02d}", True, PALETTE["text_gold"])
-        self.canvas.blit(timer_surf, (BASE_WIDTH // 2 - timer_surf.get_width() // 2, 7))
+        self.canvas.blit(timer_surf, (BASE_WIDTH // 2 - timer_surf.get_width() // 2, 14))
 
         stage_short = self.current_stage["short_name"]
         status = (
-            f"{mode_text} | {stage_short} | [B] STAGE | [M] {audio_label} | [F1] CONTROLS"
+            f"{mode_text}  |  {stage_short}  |  [B] STAGE  |  [M] {audio_label}  |  [F1] MOVES  |  [F2] HITBOXES"
         )
         st_surf = self.font_small.render(status, True, PALETTE["text_dim"])
         self.canvas.blit(
-            st_surf, (BASE_WIDTH // 2 - st_surf.get_width() // 2, BASE_HEIGHT - 16)
+            st_surf, (BASE_WIDTH // 2 - st_surf.get_width() // 2, BASE_HEIGHT - 28)
         )
 
     def _draw_point_orbs(
@@ -405,13 +418,13 @@ class ArcadeRenderer:
     ) -> None:
         total = int(POINTS_TO_WIN)
         for i in range(total):
-            cx = x + i * 18 + 6
-            pygame.draw.circle(self.canvas, (55, 58, 74), (cx, y + 5), 6)
+            cx = x + i * 34 + 12
+            pygame.draw.circle(self.canvas, (55, 58, 74), (cx, y + 10), 11)
             if score >= i + 1.0:
-                pygame.draw.circle(self.canvas, fill_color, (cx, y + 5), 5)
+                pygame.draw.circle(self.canvas, fill_color, (cx, y + 10), 9)
             elif score >= i + 0.5:
-                pygame.draw.rect(self.canvas, fill_color, (cx - 5, y, 5, 10))
-            pygame.draw.circle(self.canvas, PALETTE["hud_border"], (cx, y + 5), 6, 1)
+                pygame.draw.rect(self.canvas, fill_color, (cx - 9, y + 1, 9, 18))
+            pygame.draw.circle(self.canvas, PALETTE["hud_border"], (cx, y + 10), 11, 2)
 
     def render_fight(
         self,
@@ -423,13 +436,31 @@ class ArcadeRenderer:
         mode_text: str,
         audio_label: str,
         show_help: bool = False,
+        show_hitboxes: bool = False,
     ) -> None:
         self._draw_arena(p1, p2, elapsed)
 
-        self._draw_fighter(p1, is_reflection=True)
-        self._draw_fighter(p2, is_reflection=True)
-        self._draw_fighter(p1)
-        self._draw_fighter(p2)
+        # Contact shadows
+        for f in (p1, p2):
+            shadow_w = 68 if f.on_ground else max(28, int(68 - (FLOOR_Y - f.y) * 0.14))
+            pygame.draw.ellipse(
+                self.canvas,
+                (18, 16, 20),
+                (int(f.x) - shadow_w // 2, FLOOR_Y - 5, shadow_w, 12),
+            )
+
+        # Reflections then HD articulated fighters
+        render_fighter_hd(self.canvas, p1, is_reflection=True)
+        render_fighter_hd(self.canvas, p2, is_reflection=True)
+        render_fighter_hd(self.canvas, p1, is_reflection=False)
+        render_fighter_hd(self.canvas, p2, is_reflection=False)
+
+        if show_hitboxes:
+            for f in (p1, p2):
+                pygame.draw.rect(self.canvas, (80, 230, 120), f.get_hurtbox(), 2)
+                hb = f.get_active_hitbox()
+                if hb:
+                    pygame.draw.rect(self.canvas, (255, 70, 70), hb, 3)
 
         for p in self.particles:
             pygame.draw.rect(
@@ -439,17 +470,17 @@ class ArcadeRenderer:
         self._draw_hud(p1, p2, round_timer, mode_text, audio_label)
 
         if self.banner_timer > 0 and self.banner_text:
-            box = pygame.Surface((400, 56), pygame.SRCALPHA)
-            box.fill((12, 12, 24, 215))
-            pygame.draw.rect(box, PALETTE["hud_border"], (0, 0, 400, 56), 2)
+            box = pygame.Surface((740, 102), pygame.SRCALPHA)
+            box.fill((12, 12, 24, 218))
+            pygame.draw.rect(box, PALETTE["hud_border"], (0, 0, 740, 102), 3)
             t1 = self.font_large.render(self.banner_text, True, PALETTE["text_gold"])
-            box.blit(t1, (200 - t1.get_width() // 2, 8))
+            box.blit(t1, (370 - t1.get_width() // 2, 14))
             if self.banner_subtext:
                 t2 = self.font_small.render(
                     self.banner_subtext, True, PALETTE["text_light"]
                 )
-                box.blit(t2, (200 - t2.get_width() // 2, 35))
-            self.canvas.blit(box, (BASE_WIDTH // 2 - 200, 92))
+                box.blit(t2, (370 - t2.get_width() // 2, 62))
+            self.canvas.blit(box, (BASE_WIDTH // 2 - 370, 168))
 
         if show_help:
             self._draw_help_overlay()
@@ -457,26 +488,29 @@ class ArcadeRenderer:
         self._blit_scaled(target)
 
     def _draw_help_overlay(self) -> None:
-        overlay = pygame.Surface((564, 244), pygame.SRCALPHA)
+        overlay = pygame.Surface((1080, 480), pygame.SRCALPHA)
         overlay.fill((10, 12, 24, 238))
-        pygame.draw.rect(overlay, PALETTE["hud_border"], (0, 0, 564, 244), 2)
+        pygame.draw.rect(overlay, PALETTE["hud_border"], (0, 0, 1080, 480), 3)
 
         lines = [
-            "KUNGFU MONTENEGRO - CONTROLS & IK MOVES (PAUSED)",
-            "----------------------------------------------------------------",
-            "PLAYER 1 (Arrows):  Arrows Move/Jump | SPACE or Z = Fire | X = Kick",
-            "PLAYER 2 (WASD):    W/A/S/D Move     | F = Fire          | G = Kick",
-            "ACROBATICS:         Up+Fwd = Front Flip (Switch Sides) | Up+Back = Backflip",
-            "IK 8-WAY FIRE:      Fire = Jab | Fwd+Fire = Palm | Back+Fire = Back Kick",
-            "                    Down+Fire = Low Punch | Fwd+Kick = Head Kick | Dn+Kick = Sweep",
-            "GUARD & SYSTEM:     Neutral/Back = High Guard | Down = Low Guard | [B] Arena",
+            "KUNGFU MONTENEGRO - CONTROLS & IK 8-WAY MOVE LIST (PAUSED)",
+            "---------------------------------------------------------------------------",
+            "PLAYER 1 (Arrows):  Arrows Move/Jump  |  SPACE or Z = Fire  |  X = Kick",
+            "PLAYER 2 (WASD):    W/A/S/D Move      |  F = Fire           |  G = Kick",
+            "ACROBATICS:         Up + Forward = Front Somersault (Switch Sides)",
+            "                    Up + Back    = Backflip Retreat",
+            "IK 8-WAY FIRE:      Fire = Jab (0.5)   |  Fwd + Fire = Dragon Palm (1.0)",
+            "                    Up + Fwd + Fire = Rising Diagonal Punch (1.0, Knockdown)",
+            "                    Back + Fire = Reverse Back Kick (1.0, Hits Behind!)",
+            "KICKS & GUARD:      Kick = Side Kick | Fwd+Kick = Head Kick | Dn+Kick = Sweep",
+            "                    Neutral/Back = High Guard | Down = Low Guard | [F1] Resume",
         ]
         for idx, line in enumerate(lines):
             color = PALETTE["text_gold"] if idx == 0 else PALETTE["text_light"]
             surf = self.font_small.render(line, True, color)
-            overlay.blit(surf, (14, 16 + idx * 26))
+            overlay.blit(surf, (28, 24 + idx * 39))
 
-        self.canvas.blit(overlay, (BASE_WIDTH // 2 - 282, 58))
+        self.canvas.blit(overlay, (BASE_WIDTH // 2 - 540, 116))
 
     def render_menu(
         self,
@@ -490,50 +524,53 @@ class ArcadeRenderer:
         audio_label: str,
     ) -> None:
         self._draw_arena(p1, p2, elapsed)
-        self._draw_fighter(p1)
-        self._draw_fighter(p2)
+        render_fighter_hd(self.canvas, p1, is_reflection=False)
+        render_fighter_hd(self.canvas, p2, is_reflection=False)
 
-        panel = pygame.Surface((496, 254), pygame.SRCALPHA)
+        panel = pygame.Surface((920, 476), pygame.SRCALPHA)
         panel.fill((10, 12, 24, 224))
-        pygame.draw.rect(panel, PALETTE["hud_border"], (0, 0, 496, 254), 2)
+        pygame.draw.rect(panel, PALETTE["hud_border"], (0, 0, 920, 476), 3)
 
         title = self.font_title.render(GAME_TITLE, True, PALETTE["text_gold"])
         sub = self.font_small.render(
             f"{GAME_SUBTITLE}  v{VERSION}", True, PALETTE["text_light"]
         )
-        panel.blit(title, (248 - title.get_width() // 2, 10))
-        panel.blit(sub, (248 - sub.get_width() // 2, 44))
+        panel.blit(title, (460 - title.get_width() // 2, 18))
+        panel.blit(sub, (460 - sub.get_width() // 2, 78))
 
         for idx, item in enumerate(menu_items):
             is_sel = idx == selected_idx
             prefix = "> " if is_sel else "  "
             color = PALETTE["text_gold"] if is_sel else PALETTE["text_light"]
             lbl = self.font_med.render(prefix + item, True, color)
-            panel.blit(lbl, (64, 68 + idx * 21))
+            panel.blit(lbl, (130, 122 + idx * 40))
 
         stage_line = f"< ARENA: {self.current_stage['name']} >"
         st_lbl = self.font_small.render(stage_line, True, (125, 225, 255))
-        panel.blit(st_lbl, (248 - st_lbl.get_width() // 2, 182))
+        panel.blit(st_lbl, (460 - st_lbl.get_width() // 2, 344))
 
-        ctrl_hint = "P1: ARROWS + SPACE/Z/X   |   P2: WASD + F/G   |   [F1] MOVE LIST"
+        ctrl_hint = "P1: ARROWS + SPACE/Z (Fire) + X (Kick)   |   P2: WASD + F/G   |   [F1] MOVES"
         ch_lbl = self.font_small.render(ctrl_hint, True, PALETTE["text_gold"])
-        panel.blit(ch_lbl, (248 - ch_lbl.get_width() // 2, 204))
+        panel.blit(ch_lbl, (460 - ch_lbl.get_width() // 2, 386))
 
         foot = self.font_small.render(
-            f"[UP/DN] Mode  [LT/RT] Arena  [ENTER] Fight  [R] {res_label}  [M] {audio_label}",
+            f"[UP/DN] Mode   [LT/RT] Arena   [ENTER] Fight   [R] {res_label}   [M] {audio_label}",
             True,
             PALETTE["text_dim"],
         )
-        panel.blit(foot, (248 - foot.get_width() // 2, 226))
+        panel.blit(foot, (460 - foot.get_width() // 2, 428))
 
-        self.canvas.blit(panel, (BASE_WIDTH // 2 - 248, 40))
+        self.canvas.blit(panel, (BASE_WIDTH // 2 - 460, 86))
         self._blit_scaled(target)
 
     def _blit_scaled(self, target: pygame.Surface) -> None:
-        scaled = pygame.transform.scale(self.canvas, target.get_size())
+        if target.get_size() == (BASE_WIDTH, BASE_HEIGHT):
+            out = self.canvas
+        else:
+            out = pygame.transform.smoothscale(self.canvas, target.get_size())
         ox, oy = 0, 0
         if self.shake_timer > 0:
             mag = int(self.shake_intensity)
             ox = random.randint(-mag, mag)
             oy = random.randint(-mag, mag)
-        target.blit(scaled, (ox, oy))
+        target.blit(out, (ox, oy))

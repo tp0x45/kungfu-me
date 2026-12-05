@@ -1,5 +1,5 @@
 """
-Main entry point and state machine for KungFu Montenegro (kungfu-me).
+Main entry point and state machine for KungFu Montenegro (kungfu-me) v0.4.0.
 Player 1 uses Arrow keys + Space/Z (Fire) & X (Kick).
 Player 2 uses WASD + F (Fire) & G (Kick).
 """
@@ -38,7 +38,7 @@ class KungFuMontenegroGame:
             os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 
         pygame.init()
-        self.res_index = 1
+        self.res_index = 0  # Native 1280x720 HD
         self.screen = pygame.display.set_mode(WINDOW_RESOLUTIONS[self.res_index])
         pygame.display.set_caption(GAME_TITLE)
         self.clock = pygame.time.Clock()
@@ -61,20 +61,22 @@ class KungFuMontenegroGame:
 
         self.p1 = Fighter(
             name="LEE (P1)",
-            x=BASE_WIDTH * 0.32,
+            x=BASE_WIDTH * 0.34,
             facing=1,
             suit_color=PALETTE["p1_suit"],
             shade_color=PALETTE["p1_shade"],
+            highlight_color=PALETTE["p1_highlight"],
             stripe_color=PALETTE["p1_stripe"],
             belt_color=PALETTE["p1_belt"],
             is_ai=False,
         )
         self.p2 = Fighter(
             name="BOJAN (BAR)",
-            x=BASE_WIDTH * 0.68,
+            x=BASE_WIDTH * 0.66,
             facing=-1,
             suit_color=PALETTE["p2_suit"],
             shade_color=PALETTE["p2_shade"],
+            highlight_color=PALETTE["p2_highlight"],
             stripe_color=PALETTE["p2_stripe"],
             belt_color=PALETTE["p2_belt"],
             is_ai=True,
@@ -86,6 +88,7 @@ class KungFuMontenegroGame:
         self.hitstop_timer = 0.0
         self.elapsed = 0.0
         self.show_help = False
+        self.show_hitboxes = False
         self.running = True
 
     def cycle_resolution(self) -> None:
@@ -210,7 +213,7 @@ class KungFuMontenegroGame:
                 outcome = defender.apply_hit(attacker, move_key)
 
                 contact_x = (attacker.x + defender.x) * 0.5
-                contact_y = defender.y - 46
+                contact_y = defender.y - 92
 
                 if outcome == "BLOCKED":
                     self.sound.play("block")
@@ -228,7 +231,7 @@ class KungFuMontenegroGame:
                     )
                     self.renderer.trigger_shake(
                         duration=0.16 if is_heavy else 0.09,
-                        intensity=4.5 if is_heavy else 2.2,
+                        intensity=8.0 if is_heavy else 4.0,
                     )
                     self.hitstop_timer = 0.055 if is_heavy else 0.035
 
@@ -299,8 +302,8 @@ class KungFuMontenegroGame:
         was_p1_air = not self.p1.on_ground
         was_p2_air = not self.p2.on_ground
 
-        ev1 = self.p1.process_input(c1, self.p2)
-        ev2 = self.p2.process_input(c2, self.p1)
+        ev1 = self.p1.process_input(c1, self.p2, dt)
+        ev2 = self.p2.process_input(c2, self.p1, dt)
         if ev1:
             self.sound.play(ev1, 0.55)
         if ev2:
@@ -330,6 +333,8 @@ class KungFuMontenegroGame:
                     self.sound.play("menu")
                 elif event.key == pygame.K_F1 and self.state != "MENU":
                     self.show_help = not self.show_help
+                elif event.key == pygame.K_F2 and self.state != "MENU":
+                    self.show_hitboxes = not self.show_hitboxes
                 elif self.state == "MENU":
                     if event.key in (pygame.K_UP, pygame.K_w):
                         self.menu_index = (self.menu_index - 1) % len(self.menu_options)
@@ -384,6 +389,7 @@ class KungFuMontenegroGame:
                     self.mode_label,
                     self.sound.mode_label,
                     show_help=self.show_help,
+                    show_hitboxes=self.show_hitboxes,
                 )
             pygame.display.flip()
 

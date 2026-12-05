@@ -1,6 +1,6 @@
 """
-Fighter state machine, hitboxes, hurtboxes, somersault acrobatics,
-side-switching, and AI controller for KungFu Montenegro.
+Fighter state machine, hitboxes, hurtboxes, 70ms diagonal input buffer,
+somersault acrobatics, side-switching, and AI controller for KungFu Montenegro.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from config import (
     FLIP_VELOCITY,
     FLOOR_Y,
     GRAVITY,
+    JUMP_BUFFER_WINDOW,
     JUMP_VELOCITY,
     MOVES,
     RETREAT_SPEED,
@@ -33,6 +34,7 @@ class Fighter:
         facing: int,
         suit_color: tuple[int, int, int],
         shade_color: tuple[int, int, int],
+        highlight_color: tuple[int, int, int],
         stripe_color: tuple[int, int, int],
         belt_color: tuple[int, int, int],
         is_ai: bool = False,
@@ -43,6 +45,7 @@ class Fighter:
         self.spawn_facing = facing
         self.suit_color = suit_color
         self.shade_color = shade_color
+        self.highlight_color = highlight_color
         self.stripe_color = stripe_color
         self.belt_color = belt_color
         self.is_ai = is_ai
@@ -63,9 +66,14 @@ class Fighter:
         self.move_has_hit: bool = False
         self.anim_time: float = 0.0
 
+        # Diagonal jump/flip input buffer
+        self.jump_buffer_timer: float = 0.0
+
+        # Somersault tracking (front flip & backflip)
         self.flip_dir: int = 0
         self.flip_angle: float = 0.0
 
+        # AI memory
         self.ai_timer: float = 0.0
         self.ai_intent: str = "IDLE"
 
@@ -79,6 +87,7 @@ class Fighter:
         self.state_timer = 0.0
         self.current_move = None
         self.move_has_hit = False
+        self.jump_buffer_timer = 0.0
         self.flip_dir = 0
         self.flip_angle = 0.0
 
@@ -102,12 +111,12 @@ class Fighter:
 
     def get_hurtbox(self) -> pygame.Rect:
         if self.state == "KNOCKDOWN":
-            return pygame.Rect(int(self.x - 24), int(self.y - 18), 48, 18)
+            return pygame.Rect(int(self.x - 48), int(self.y - 34), 96, 34)
         if self.is_crouching:
-            return pygame.Rect(int(self.x - 13), int(self.y - 44), 26, 44)
+            return pygame.Rect(int(self.x - 26), int(self.y - 92), 52, 92)
         if self.state == "FLIP":
-            return pygame.Rect(int(self.x - 14), int(self.y - 54), 28, 36)
-        return pygame.Rect(int(self.x - 12), int(self.y - 72), 24, 72)
+            return pygame.Rect(int(self.x - 28), int(self.y - 110), 56, 72)
+        return pygame.Rect(int(self.x - 24), int(self.y - 148), 48, 148)
 
     def get_active_hitbox(self) -> pygame.Rect | None:
         if self.state != "ATTACK" or not self.current_move or self.move_has_hit:
@@ -120,9 +129,9 @@ class Fighter:
             top = int(self.y + move["height_offset"])
             strike_dir = -self.facing if move.get("reverse") else self.facing
             if strike_dir == 1:
-                left = int(self.x + 6)
+                left = int(self.x + 12)
             else:
-                left = int(self.x - 6 - reach)
+                left = int(self.x - 12 - reach)
             return pygame.Rect(left, top, reach, box_h)
         return None
 
@@ -135,9 +144,14 @@ class Fighter:
         self.current_move = move_key
         self.state_timer = 0.0
         self.move_has_hit = False
+        self.jump_buffer_timer = 0.0
         self.flip_angle = 0.0
         if self.on_ground:
-            self.vx = self.facing * 32.0 if move_key in ("PALM", "HIGH_KICK") else 0.0
+            self.vx = (
+                self.facing * 64.0
+                if move_key in ("PALM", "HIGH_KICK", "DIAG_PUNCH")
+                else 0.0
+            )
         return True
 
     def is_blocking_against(self, attacker: "Fighter", move_data: dict) -> bool:
@@ -167,14 +181,36 @@ class Fighter:
         if move["knockdown"]:
             self.state = "KNOCKDOWN"
             self.state_timer = 0.65
-            self.vy = -170.0
+            self.vy = -330.0
         else:
             self.state = "HITSTUN"
             self.state_timer = 0.24
         self.current_move = None
         return "HIT"
 
-    def process_input(self, controls: dict[str, bool], opponent: "Fighter") -> str | None:
+    def _launch_jump_or_flip(self, forward: bool, backward: bool) -> str:
+        self.jump_buffer_timer = 0.0
+        if forward:
+            self.vy = FLIP_VELOCITY
+            self.vx = self.facing * FLIP_SPEED
+            self.state = "FLIP"
+            self.flip_dir = 1
+            self.flip_angle = 0.0
+        elif backward:
+            self.vy = FLIP_VELOCITY * 0.96
+            self.vx = -self.facing * (FLIP_SPEED * 0.92)
+            self.state = "FLIP"
+            self.flip_dir = -1
+            self.flip_angle = 0.0
+        else:
+            self.vy = JUMP_VELOCITY
+            self.vx = 0.0
+            self.state = "JUMP"
+        return "whoosh"
+
+    def process_input(
+        self, controls: dict[str, bool], opponent: "Fighter", dt: float = 1.0 / 60.0
+    ) -> str | None:
         if not self.can_act:
             return None
 
@@ -185,18 +221,23 @@ class Fighter:
         punch = controls.get("punch", False)
         kick = controls.get("kick", False)
 
+        # Auto-face opponent when grounded and idle (allows passing behind opponent first)
         if self.on_ground and self.state == "IDLE" and not (left or right):
             self.facing = 1 if opponent.x >= self.x else -1
 
         forward = (right and self.facing == 1) or (left and self.facing == -1)
         backward = (left and self.facing == 1) or (right and self.facing == -1)
 
+        # 1. Primary Fire Button (IK 8-way + Fire system, including Rising Diagonal Punch!)
         if punch:
             if not self.on_ground:
                 if self.start_attack("JUMP_KICK"):
                     return "whoosh"
+            elif up and forward:
+                if self.start_attack("DIAG_PUNCH"):
+                    return "kiai"
             elif down and forward:
-                if self.start_attack("SWEEP"):
+                if self.start_attack("LOW_PUNCH"):
                     return "whoosh"
             elif down:
                 if self.start_attack("LOW_PUNCH"):
@@ -211,6 +252,7 @@ class Fighter:
                 if self.start_attack("JAB"):
                     return "whoosh"
 
+        # 2. Dedicated Kick Button
         if kick:
             if not self.on_ground:
                 if self.start_attack("JUMP_KICK"):
@@ -228,28 +270,21 @@ class Fighter:
                 if self.start_attack("SIDE_KICK"):
                     return "whoosh"
 
+        # 3. Ground movement & buffered somersaults
         if self.on_ground:
-            if up and forward:
-                self.vy = FLIP_VELOCITY
-                self.vx = self.facing * FLIP_SPEED
-                self.state = "FLIP"
-                self.flip_dir = 1
-                self.flip_angle = 0.0
-                return "whoosh"
-
-            if up and backward:
-                self.vy = FLIP_VELOCITY * 0.96
-                self.vx = -self.facing * (FLIP_SPEED * 0.92)
-                self.state = "FLIP"
-                self.flip_dir = -1
-                self.flip_angle = 0.0
-                return "whoosh"
-
             if up:
-                self.vy = JUMP_VELOCITY
-                self.vx = 0.0
-                self.state = "JUMP"
-                return "whoosh"
+                if forward or backward:
+                    return self._launch_jump_or_flip(forward, backward)
+                if self.jump_buffer_timer <= 0.0:
+                    self.jump_buffer_timer = JUMP_BUFFER_WINDOW
+                else:
+                    self.jump_buffer_timer -= dt
+                    if self.jump_buffer_timer <= 0.0:
+                        return self._launch_jump_or_flip(False, False)
+                return None
+            elif self.jump_buffer_timer > 0.0:
+                # Up was tapped and released within buffer -> vertical jump
+                return self._launch_jump_or_flip(forward, backward)
 
             if down:
                 self.state = "CROUCH"
@@ -288,7 +323,7 @@ class Fighter:
         behind = (opponent.x > self.x and self.facing == -1) or (
             opponent.x < self.x and self.facing == 1
         )
-        if behind and dist < 66 and self.ai_timer <= 0:
+        if behind and dist < 130 and self.ai_timer <= 0:
             self.ai_timer = cfg["reaction_time"]
             if self.facing == 1:
                 controls["left"] = True
@@ -297,7 +332,7 @@ class Fighter:
             controls["punch"] = True
             return controls
 
-        if opponent.state == "ATTACK" and dist < 84 and self.ai_timer <= 0:
+        if opponent.state == "ATTACK" and dist < 164 and self.ai_timer <= 0:
             self.ai_timer = cfg["reaction_time"]
             if random.random() < cfg["block_chance"]:
                 if opponent.current_move in ("LOW_PUNCH", "SWEEP"):
@@ -309,14 +344,14 @@ class Fighter:
 
         elif self.ai_timer <= 0:
             self.ai_timer = cfg["reaction_time"] * random.uniform(0.8, 1.3)
-            if dist > cfg["preferred_range"] + 16:
+            if dist > cfg["preferred_range"] + 30:
                 self.ai_intent = "ADVANCE"
-            elif dist < 30:
+            elif dist < 58:
                 self.ai_intent = random.choice(["JAB", "FRONT_FLIP", "SWEEP"])
             else:
                 if random.random() < cfg["aggression"]:
                     self.ai_intent = random.choice(
-                        ["JAB", "PALM", "SIDE_KICK", "HIGH_KICK", "SWEEP"]
+                        ["JAB", "PALM", "DIAG_PUNCH", "SIDE_KICK", "HIGH_KICK", "SWEEP"]
                     )
                 else:
                     self.ai_intent = random.choice(["GUARD", "RETREAT", "ADVANCE"])
@@ -351,6 +386,14 @@ class Fighter:
             controls["punch"] = True
             self.ai_intent = "IDLE"
         elif self.ai_intent == "PALM":
+            if self.facing == 1:
+                controls["right"] = True
+            else:
+                controls["left"] = True
+            controls["punch"] = True
+            self.ai_intent = "IDLE"
+        elif self.ai_intent == "DIAG_PUNCH":
+            controls["up"] = True
             if self.facing == 1:
                 controls["right"] = True
             else:
