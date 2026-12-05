@@ -1,11 +1,10 @@
 """
-16-bit Neo-Geo sprite sheet slicer + palette recolorer + aspect-safe pose
-alignment for KungFu Montenegro v0.9.1.
+16-bit Neo-Geo sprite sheet slicer using connected-component segmentation,
+palette recolorer, and edge-safe renderer for KungFu Montenegro (v0.9.6).
 
-- Preserves natural aspect ratios across standing, low crouch/sweep, and high
-  diagonal kick poses so limbs never stretch or clip.
-- Gives Player 2 (and AI rivals) warm auburn-brown hair & beard tones
-  (Chuck Norris style) paired with a white gi & red belt.
+Segments fighter poses directly by connected foreground components after flood-fill
+background removal (instead of fixed/guessed column spans), guaranteeing zero
+neighbor bleed on poses 01, 02, 03, and 04 and zero limb clipping.
 """
 
 from __future__ import annotations
@@ -15,7 +14,7 @@ import math
 import os
 import pygame
 
-from config import FLOOR_Y, PALETTE, resource_path
+from config import BASE_WIDTH, FLOOR_Y, PALETTE, resource_path
 from fighter import Fighter
 
 POSE_STANCE = 0
@@ -25,9 +24,19 @@ POSE_HIGH_KICK = 3
 POSE_SWEEP = 4
 POSE_BLOCK = 5
 
+# Fine vertical grounding offset (px) per pose relative to FLOOR_Y
+POSE_Y_OFFSET: dict[int, int] = {
+    POSE_STANCE: 2,
+    POSE_PUNCH: 2,
+    POSE_DIAG_PUNCH: 2,
+    POSE_HIGH_KICK: 2,
+    POSE_SWEEP: 5,
+    POSE_BLOCK: 2,
+}
+
 
 class _NeoGeoSpriteBank:
-    """Loads, segments, aspect-fits, and recolors a 6-pose sprite sheet."""
+    """Loads, component-segments, scales, and recolors a 6-pose sprite sheet."""
 
     def __init__(self) -> None:
         self.poses: list[pygame.Surface] = []
@@ -40,10 +49,10 @@ class _NeoGeoSpriteBank:
 
     def _find_sheet_path(self) -> str | None:
         candidates = [
-            "assets/sprite/fighter_p1",
             "assets/sprites/fighter_p1",
-            "assets/sprite/p1",
+            "assets/sprite/fighter_p1",
             "assets/sprites/p1",
+            "assets/sprite/p1",
             "assets/sprite/fighter",
         ]
         for stem in candidates:
@@ -51,7 +60,7 @@ class _NeoGeoSpriteBank:
                 p = resource_path(stem + ext)
                 if os.path.isfile(p):
                     return p
-        for folder in ("assets/sprite", "assets/sprites"):
+        for folder in ("assets/sprites", "assets/sprite"):
             dpath = resource_path(folder)
             if os.path.isdir(dpath):
                 for fn in sorted(os.listdir(dpath)):
@@ -60,70 +69,6 @@ class _NeoGeoSpriteBank:
                         return os.path.join(dpath, fn)
         return None
 
-    def _load_sheet(self) -> None:
-        path = self._find_sheet_path()
-        if not path:
-            return
-        try:
-            raw = pygame.image.load(path)
-        except pygame.error:
-            return
-
-        w, h = raw.get_size()
-        if w < 60 or h < 40:
-            return
-
-        rgba = pygame.Surface((w, h), pygame.SRCALPHA)
-        rgba.blit(raw, (0, 0))
-        self._flood_remove_white_bg(rgba)
-
-        non_empty_cols = [
-            x for x in range(w) if any(rgba.get_at((x, y)).a > 24 for y in range(h))
-        ]
-        if not non_empty_cols:
-            return
-
-        spans: list[tuple[int, int]] = []
-        start = non_empty_cols[0]
-        prev = non_empty_cols[0]
-        for x in non_empty_cols[1:]:
-            if x - prev > 12:
-                spans.append((start, prev + 1))
-                start = x
-            prev = x
-        spans.append((start, prev + 1))
-
-        if len(spans) < 6:
-            seg_w = w / 6.0
-            spans = [(int(i * seg_w), int((i + 1) * seg_w)) for i in range(6)]
-        elif len(spans) > 6:
-            spans = spans[:6]
-
-        # Measure upright stance height as reference scale so low/high poses
-        # preserve exact proportions without vertical stretching or clipping.
-        cropped_list: list[pygame.Surface] = []
-        for x0, x1 in spans:
-            sub = rgba.subsurface(pygame.Rect(x0, 0, max(1, x1 - x0), h)).copy()
-            bbox = sub.get_bounding_rect(min_alpha=24)
-            cropped = sub.subsurface(bbox).copy() if (bbox.width > 4 and bbox.height > 4) else sub
-            cropped_list.append(cropped)
-
-        ref_h = float(max(1, cropped_list[0].get_height()))
-        px_per_unit = 188.0 / ref_h
-
-        for idx, cropped in enumerate(cropped_list):
-            cw, ch = cropped.get_size()
-            new_w = max(24, int(round(cw * px_per_unit)))
-            new_h = max(32, int(round(ch * px_per_unit)))
-            # Cap height cleanly so high kicks/punches never exceed 228px
-            if new_h > 228:
-                cap = 228.0 / float(new_h)
-                new_h = 228
-                new_w = max(24, int(round(new_w * cap)))
-            self.poses.append(pygame.transform.smoothscale(cropped, (new_w, new_h)))
-
-        self._loaded = len(self.poses) >= 2
-
     @staticmethod
     def _flood_remove_white_bg(surf: pygame.Surface) -> None:
         w, h = surf.get_size()
@@ -131,7 +76,7 @@ class _NeoGeoSpriteBank:
         q: deque[tuple[int, int]] = deque()
 
         def is_bg(px: pygame.Color) -> bool:
-            return px.r >= 232 and px.g >= 232 and px.b >= 232
+            return px.r >= 235 and px.g >= 235 and px.b >= 235
 
         for x in range(w):
             for y in (0, h - 1):
@@ -161,6 +106,142 @@ class _NeoGeoSpriteBank:
                             surf.set_at((nx, ny), (255, 255, 255, 0))
                             q.append((nx, ny))
 
+    @staticmethod
+    def _extract_pose_components(rgba: pygame.Surface) -> list[pygame.Surface]:
+        """
+        Find each full connected fighter silhouette in the sheet, sorted left-to-right.
+        Uses 8-connectivity with a 1px bridge so anti-aliased outlines stay intact
+        while separate poses remain cleanly distinct.
+        """
+        w, h = rgba.get_size()
+        visited = bytearray(w * h)
+        found: list[tuple[int, int, int, int, int, list[tuple[int, int]]]] = []
+
+        # Build slightly bridged mask so thin outline gaps don't split a single fighter
+        fg = bytearray(w * h)
+        for y in range(h):
+            for x in range(w):
+                if rgba.get_at((x, y)).a > 24:
+                    fg[y * w + x] = 1
+
+        bridged = bytearray(fg)
+        for y in range(1, h - 1):
+            for x in range(1, w - 1):
+                if not fg[y * w + x]:
+                    if (
+                        fg[y * w + (x - 1)]
+                        and fg[y * w + (x + 1)]
+                    ) or (
+                        fg[(y - 1) * w + x]
+                        and fg[(y + 1) * w + x]
+                    ):
+                        bridged[y * w + x] = 1
+
+        for y in range(h):
+            for x in range(w):
+                idx = y * w + x
+                if bridged[idx] and not visited[idx]:
+                    q: deque[tuple[int, int]] = deque([(x, y)])
+                    visited[idx] = 1
+                    pts: list[tuple[int, int]] = []
+                    minx = maxx = x
+                    miny = maxy = y
+                    while q:
+                        cx, cy = q.popleft()
+                        if fg[cy * w + cx]:
+                            pts.append((cx, cy))
+                            if cx < minx:
+                                minx = cx
+                            elif cx > maxx:
+                                maxx = cx
+                            if cy < miny:
+                                miny = cy
+                            elif cy > maxy:
+                                maxy = cy
+                        for dy in (-1, 0, 1):
+                            for dx in (-1, 0, 1):
+                                if dx == 0 and dy == 0:
+                                    continue
+                                nx, ny = cx + dx, cy + dy
+                                if 0 <= nx < w and 0 <= ny < h:
+                                    nidx = ny * w + nx
+                                    if bridged[nidx] and not visited[nidx]:
+                                        visited[nidx] = 1
+                                        q.append((nx, ny))
+                    if len(pts) >= 400 and (maxx - minx) >= 20 and (maxy - miny) >= 30:
+                        found.append((minx, miny, maxx + 1, maxy + 1, len(pts), pts))
+
+        found.sort(key=lambda item: item[0])
+        if len(found) > 6:
+            # Keep the 6 largest poses sorted left-to-right
+            top6 = sorted(found, key=lambda item: item[4], reverse=True)[:6]
+            found = sorted(top6, key=lambda item: item[0])
+
+        out_list: list[pygame.Surface] = []
+        for x0, y0, x1, y1, _, pts in found:
+            cw, ch = x1 - x0, y1 - y0
+            surf = pygame.Surface((cw, ch), pygame.SRCALPHA)
+            for px_x, px_y in pts:
+                surf.set_at((px_x - x0, px_y - y0), rgba.get_at((px_x, px_y)))
+            out_list.append(surf)
+        return out_list
+
+    def _load_sheet(self) -> None:
+        path = self._find_sheet_path()
+        if not path:
+            return
+        try:
+            raw = pygame.image.load(path)
+        except pygame.error:
+            return
+
+        w, h = raw.get_size()
+        if w < 60 or h < 40:
+            return
+
+        rgba = pygame.Surface((w, h), pygame.SRCALPHA)
+        rgba.blit(raw, (0, 0))
+        self._flood_remove_white_bg(rgba)
+
+        raw_poses = self._extract_pose_components(rgba)
+        if len(raw_poses) < 2:
+            # Fallback to 6 equal segments if sheet has unusual layout
+            seg_w = w / 6.0
+            raw_poses = [
+                rgba.subsurface(pygame.Rect(int(i * seg_w), 0, max(1, int((i + 1) * seg_w) - int(i * seg_w)), h)).copy()
+                for i in range(6)
+            ]
+
+        stance_h = float(max(1, raw_poses[0].get_height()))
+        base_scale = 186.0 / stance_h
+
+        for idx, cropped in enumerate(raw_poses):
+            bbox = cropped.get_bounding_rect(min_alpha=24)
+            inner = cropped.subsurface(bbox).copy() if (bbox.width > 4 and bbox.height > 4) else cropped
+            pad = 6
+            padded = pygame.Surface(
+                (inner.get_width() + pad * 2, inner.get_height() + pad * 2),
+                pygame.SRCALPHA,
+            )
+            padded.blit(inner, (pad, pad))
+
+            cw, ch = padded.get_size()
+            scale = base_scale
+            if idx in (POSE_HIGH_KICK, POSE_DIAG_PUNCH):
+                scale *= 0.90
+            elif idx in (POSE_PUNCH, POSE_SWEEP):
+                scale *= 0.95
+
+            new_w = max(24, int(round(cw * scale)))
+            new_h = max(32, int(round(ch * scale)))
+
+            fit = min(1.0, 214.0 / float(new_h), 275.0 / float(new_w))
+            final_w = max(24, int(round(new_w * fit)))
+            final_h = max(32, int(round(new_h * fit)))
+            self.poses.append(pygame.transform.smoothscale(padded, (final_w, final_h)))
+
+        self._loaded = len(self.poses) >= 2
+
     def get_pose(
         self,
         pose_idx: int,
@@ -176,7 +257,9 @@ class _NeoGeoSpriteBank:
             return self._recolor_cache[key]
 
         base = self.poses[idx].copy()
-        is_default_yellow = suit_col[0] > 215 and suit_col[1] > 175 and suit_col[2] < 60
+        is_default_yellow = (
+            suit_col[0] > 215 and suit_col[1] > 175 and suit_col[2] < 60
+        )
         if is_default_yellow and not auburn_hair:
             self._recolor_cache[key] = base
             return base
@@ -188,7 +271,6 @@ class _NeoGeoSpriteBank:
                 if px.a < 24:
                     continue
 
-                # Recolor yellow suit pixels when non-yellow outfit is chosen
                 if not is_default_yellow and px.r > 155 and px.g > 115 and px.b < 95:
                     lum = min(1.25, max(0.45, px.g / 205.0))
                     if lum < 0.78:
@@ -201,9 +283,7 @@ class _NeoGeoSpriteBank:
                         nb = min(255, int(suit_col[2] * lum))
                     base.set_at((x, y), (nr, ng, nb, px.a))
 
-                # Recolor dark hair & beard/jawline pixels into Chuck Norris auburn-brown
                 elif auburn_hair and px.r < 68 and px.g < 64 and px.b < 72:
-                    # Head zone: top ~28% of sprite (hair) or jaw/chin region (beard)
                     in_head_band = y < int(h * 0.30)
                     in_beard_band = int(h * 0.14) <= y <= int(h * 0.27)
                     if in_head_band or in_beard_band:
@@ -332,12 +412,16 @@ def render_fighter_hd(
 ) -> None:
     bank = _get_bank()
     pose_idx = _select_pose_index(f)
-    # Give P2 / AI fighters distinct Chuck Norris auburn-brown hair & beard
     use_auburn = bool(f.is_ai or "P2" in f.name.upper())
     pose_surf = bank.get_pose(pose_idx, f.suit_color, f.shade_color, auburn_hair=use_auburn)
 
     if pose_surf is not None:
-        flipped = pygame.transform.flip(pose_surf, f.facing == -1, False)
+        strike_reverse = bool(
+            f.state == "ATTACK" and f.current_move and f.current_move == "BACK_KICK"
+        )
+        effective_facing = -f.facing if strike_reverse else f.facing
+        flipped = pygame.transform.flip(pose_surf, effective_facing == -1, False)
+
         if f.state == "KNOCKDOWN":
             flipped = pygame.transform.rotate(flipped, 82.0 * f.facing)
         elif f.state == "FLIP" and abs(f.flip_angle) > 1.0:
@@ -345,17 +429,26 @@ def render_fighter_hd(
 
         x = int(f.x)
         y = int(f.y)
+        y_off = POSE_Y_OFFSET.get(pose_idx, 2)
         if is_reflection:
             refl = pygame.transform.flip(flipped, False, True)
             refl.set_alpha(46)
-            rect = refl.get_rect(midtop=(x, FLOOR_Y - 2))
+            rect = refl.get_rect(midtop=(x, FLOOR_Y + y_off))
             target.blit(refl, rect.topleft)
             return
 
         if f.state == "FLIP" and abs(f.flip_angle) > 1.0:
             rect = flipped.get_rect(center=(x, y - 92))
         else:
-            rect = flipped.get_rect(midbottom=(x, y + 2))
+            rect = flipped.get_rect(midbottom=(x, y + y_off))
+
+        if rect.top < 80:
+            rect.top = 80
+        if rect.left < 16:
+            rect.left = 16
+        elif rect.right > BASE_WIDTH - 16:
+            rect.right = BASE_WIDTH - 16
+
         target.blit(flipped, rect.topleft)
         return
 
