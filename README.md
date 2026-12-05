@@ -1,21 +1,22 @@
-# KungFu Montenegro (`kungfu-me`) — v0.4.0
+# KungFu Montenegro (`kungfu-me`) — v0.5.0
 
-**KungFu Montenegro** is a native **1280×720 HD** 16-bit arcade martial-arts duel game built in Python and Pygame. Inspired by the classic C64 *International Karate* 8-way + Fire control system and *Bruce Lee* street-fighting acrobatics, it features articulated 3-phase attack animations, diagonal rising punches, buffered front and back somersaults, side-switching reverse strikes, procedural NumPy audio, and four iconic Montenegrin arenas.
+**KungFu Montenegro** is a native **1280×720 HD** 16-bit arcade martial-arts duel game built in Python and Pygame. Inspired by the classic C64/Amiga *International Karate+* 8-way + Fire control system and *Bruce Lee* street-fighting acrobatics, it features 3-tone cel-shaded fighters, an animated Referee in traditional Montenegrin folk costume, *IK+* ball-deflection bonus rounds, belt progression, procedural NumPy audio, and four iconic Montenegrin arenas.
 
 ![Jadran Coast Stage](docs/stage_1_jadran.png)
 
-## Iconic Montenegrin Arenas (1280×720 HD)
+## Iconic Montenegrin Arenas & Bonus Mode (1280×720 HD)
 
-| Stage | Location | Visual Atmosphere |
+| Stage / Mode | Location | Visual & Gameplay Highlights |
 | :--- | :--- | :--- |
-| **Stage 1** | **Jadran Coast (Sveti Stefan & Bar)** | Golden sunset over the Adriatic Sea, fortified islet silhouette, lighthouse, seagulls, and pier reflections. |
-| **Stage 2** | **Skadar Lake (Virpazar & Vranjina)** | Morning mist over emerald waters, conical lake islands, stone arches, water lilies, and drifting *čun*. |
-| **Stage 3** | **Durmitor (Crno Jezero & Bobotov Kuk)** | Alpine twilight with snow-capped limestone peaks, pine forest shoreline, and glacial lake ripples. |
-| **Stage 4** | **Podgorica (City Kvart Night)** | Modern night plaza with lit apartment blocks, neon café/dojo signs, streetlamps, and wet pavement reflections. |
+| **Stage 1** | **Jadran Coast (Sveti Stefan & Bar)** | Golden sunset over the Adriatic Sea, fortified islet, sailboat, lighthouse, seagulls, and pier reflections. |
+| **Stage 2** | **Skadar Lake (Virpazar & Vranjina)** | Morning mist over emerald waters, conical lake islands, stone arches, shoreline reeds, water lilies, and drifting *čun*. |
+| **Stage 3** | **Durmitor (Crno Jezero & Bobotov Kuk)** | Alpine twilight with snow-capped limestone peaks, mountain lodge, pine shoreline, and glacial lake ripples. |
+| **Stage 4** | **Podgorica (City Kvart Night)** | Modern night plaza with lit apartment blocks, neon café/dojo signs, boulevard traffic lights, and wet pavement reflections. |
+| **Bonus Round** | **IK+ Ball Deflection Challenge** | Reflex mini-game between Tour stages (and selectable from the menu) where you deflect high and low incoming spheres. |
 
-| Skadar Lake | Durmitor | Podgorica City Kvart |
+| Skadar Lake | Durmitor | IK+ Ball Deflect Bonus |
 | :---: | :---: | :---: |
-| ![Skadar Lake](docs/stage_2_skadar.png) | ![Durmitor](docs/stage_3_durmitor.png) | ![City Kvart](docs/stage_4_city_kvart.png) |
+| ![Skadar Lake](docs/stage_2_skadar.png) | ![Durmitor](docs/stage_3_durmitor.png) | ![Bonus Round](docs/screenshot_bonus.png) |
 
 ## Controls at a Glance
 
@@ -33,10 +34,11 @@
 
 | Module | Responsibility |
 | :--- | :--- |
-| `main.py` | Game loop, Montenegro Tour ladder, match state machine, input polling (`Arrows` P1 / `WASD` P2). |
-| `config.py` | Native `1280x720` HD constants, four Montenegrin stage definitions (`STAGES`), AI belt presets, and `MOVES`. |
+| `main.py` | Game loop, Montenegro Tour ladder, dynamic belt rank promotion, bonus transitions, and input polling. |
+| `config.py` | Native `1280x720` HD constants, four Montenegrin stage definitions (`STAGES`), `BELT_RANKS`, and `MOVES`. |
 | `fighter.py` | Fighter FSM, 75 ms diagonal input buffer, somersault physics, side-switching, and belt-scaled AI. |
-| `sprites.py` | Articulated HD 16-bit martial artist renderer with 3-phase limb kinematics and white strike motion arcs. |
+| `bonus.py` | *IK+*-inspired `BonusBallChallenge` high/low ball deflection mini-game. |
+| `sprites.py` | Cel-shaded HD 16-bit martial artist renderer with 3-phase limb kinematics and Montenegrin folk-costume Referee. |
 | `renderer.py` | Native `1280x720` renderer, parallax Montenegrin backdrops, floor reflections, particles, `[F1]` guide, and `[F2]` hitboxes. |
 | `audio.py` | Procedural NumPy sound generator with 3-state `[M]` audio toggle (`SFX + MUSIC`, `SFX ONLY`, `MUTED`). |
 

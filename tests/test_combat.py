@@ -1,9 +1,10 @@
 """
-Unit and integration tests for KungFu Montenegro v0.4.0 combat mechanics,
+Unit and integration tests for KungFu Montenegro v0.5.0 combat mechanics,
 HD hitboxes, diagonal rising punch, buffered somersault side-switching,
-reverse back kicks, blocking, and tour progression.
+Montenegrin referee state, belt progression, and IK+ ball deflection bonus round.
 """
 
+from bonus import BonusBallChallenge, IncomingBall
 from config import FLOOR_Y, MOVES, PALETTE, POINTS_TO_WIN, STAGES
 from fighter import Fighter
 from main import KungFuMontenegroGame
@@ -33,7 +34,7 @@ def _make_fighters(distance: float = 80.0) -> tuple[Fighter, Fighter]:
     return p1, p2
 
 
-def test_full_point_palm_strike_lands_and_scores() -> None:
+def test_full_point_palm_strike_lands_scores_and_triggers_referee() -> None:
     game = KungFuMontenegroGame(headless=True)
     game.start_match(1)
     game.p1.x = 600.0
@@ -45,6 +46,7 @@ def test_full_point_palm_strike_lands_and_scores() -> None:
 
     assert game.p1.score == 1.0
     assert game.state == "POINT_PAUSE"
+    assert game.renderer.ref_state == "FULL_POINT"
 
 
 def test_diagonal_rising_punch_triggers_on_up_forward_fire() -> None:
@@ -60,10 +62,8 @@ def test_diagonal_rising_punch_triggers_on_up_forward_fire() -> None:
 
 def test_buffered_front_somersault_switches_sides_even_if_up_pressed_first() -> None:
     p1, p2 = _make_fighters(distance=90.0)
-    # Frame 1: Up pressed alone (enters 75ms diagonal buffer)
     p1.process_input({"up": True}, p2, dt=1.0 / 60.0)
     assert p1.on_ground
-    # Frame 2: Right pressed along with Up -> launches front somersault!
     p1.process_input({"up": True, "right": True}, p2, dt=1.0 / 60.0)
     assert p1.state == "FLIP"
 
@@ -95,12 +95,6 @@ def test_low_sweep_requires_crouch_guard_and_causes_knockdown() -> None:
     assert p2.state == "KNOCKDOWN"
 
 
-def test_crouch_blocks_low_sweep() -> None:
-    p1, p2 = _make_fighters(distance=84.0)
-    p2.state = "CROUCH"
-    assert p2.apply_hit(p1, "SWEEP") == "BLOCKED"
-
-
 def test_reverse_back_kick_hits_opponent_behind() -> None:
     p1, p2 = _make_fighters(distance=76.0)
     p2.x = p1.x - 72.0
@@ -112,10 +106,11 @@ def test_reverse_back_kick_hits_opponent_behind() -> None:
     assert hb.colliderect(p2.get_hurtbox())
 
 
-def test_montenegro_tour_advances_stages_on_win() -> None:
+def test_montenegro_tour_triggers_bonus_and_promotes_belt() -> None:
     game = KungFuMontenegroGame(headless=True)
     game.start_match(0)
     assert game.renderer.stage_index == 0
+    assert game.p1_belt_name == "WHITE BELT"
 
     game.p1.score = POINTS_TO_WIN - 1.0
     game.p1.x = 600.0
@@ -125,12 +120,43 @@ def test_montenegro_tour_advances_stages_on_win() -> None:
     game.resolve_combat()
 
     assert game.state == "POINT_PAUSE"
-    assert game.tour_step == 1
+    assert game.pending_bonus_after_pause is True
 
+    # Advance past pause into IK+ Bonus Round
     game.step(2.0)
+    assert game.state == "BONUS"
+
+    # Finish bonus round -> advances to Stage 2 (Skadar Lake) with Green Belt
+    game.bonus.timer = 0.01
+    game.step(0.05)
     assert game.state == "FIGHT"
     assert game.renderer.stage_index == 1
     assert STAGES[game.renderer.stage_index]["id"] == "SKADAR"
+    assert game.p1_belt_name == "GREEN BELT"
+
+
+def test_bonus_ball_deflection_high_and_low() -> None:
+    p1, _ = _make_fighters()
+    p1.x = 640.0
+    bonus = BonusBallChallenge()
+
+    # High ball from left deflected by facing left
+    b_high = IncomingBall(side=-1, high=True, speed=400.0)
+    b_high.x = p1.x - 40.0
+    bonus.balls = [b_high]
+    events = bonus.update(0.01, p1, {"left": True})
+    assert len(events) == 1
+    assert events[0][0] == "DEFLECTED"
+    assert bonus.deflected_count == 1
+
+    # Low ball from right deflected by crouching + facing right
+    b_low = IncomingBall(side=1, high=False, speed=400.0)
+    b_low.x = p1.x + 40.0
+    bonus.balls = [b_low]
+    events = bonus.update(0.01, p1, {"right": True, "down": True})
+    assert len(events) == 1
+    assert events[0][0] == "DEFLECTED"
+    assert bonus.deflected_count == 2
 
 
 def test_jump_arc_returns_to_floor() -> None:

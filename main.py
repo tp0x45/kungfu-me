@@ -1,7 +1,7 @@
 """
-Main entry point and state machine for KungFu Montenegro (kungfu-me) v0.4.0.
-Player 1 uses Arrow keys + Space/Z (Fire) & X (Kick).
-Player 2 uses WASD + F (Fire) & G (Kick).
+Main entry point and state machine for KungFu Montenegro (kungfu-me) v0.5.0.
+Features Montenegrin Referee, IK+ Ball Deflection Bonus Round, dynamic Tour belt
+progression, and native 1280x720 HD visuals.
 """
 
 from __future__ import annotations
@@ -10,8 +10,10 @@ import sys
 import pygame
 
 from audio import RetroSoundEngine
+from bonus import BonusBallChallenge
 from config import (
     BASE_WIDTH,
+    BELT_RANKS,
     DIFFICULTY_LEVELS,
     FPS,
     GAME_TITLE,
@@ -28,7 +30,7 @@ from renderer import ArcadeRenderer
 
 
 class KungFuMontenegroGame:
-    """Coordinates Menu, Montenegro Tour, Single Duel, Combat, and Victory states."""
+    """Coordinates Menu, Montenegro Tour, Bonus Round, Single Duel, and Victory."""
 
     def __init__(self, headless: bool = False) -> None:
         if headless:
@@ -38,26 +40,30 @@ class KungFuMontenegroGame:
             os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 
         pygame.init()
-        self.res_index = 0  # Native 1280x720 HD
+        self.res_index = 0
         self.screen = pygame.display.set_mode(WINDOW_RESOLUTIONS[self.res_index])
         pygame.display.set_caption(GAME_TITLE)
         self.clock = pygame.time.Clock()
 
         self.sound = RetroSoundEngine(enabled=not headless)
         self.renderer = ArcadeRenderer()
+        self.bonus = BonusBallChallenge()
 
-        self.state = "MENU"
+        self.state = "MENU"  # MENU, FIGHT, POINT_PAUSE, BONUS, VICTORY
         self.menu_options = [
-            "1P MONTENEGRO TOUR (4 STAGES)",
+            "1P MONTENEGRO TOUR (4 STAGES + BONUS)",
             "1P SINGLE DUEL - WHITE BELT",
             "1P SINGLE DUEL - BROWN BELT",
             "1P SINGLE DUEL - BLACK BELT",
             "2P LOCAL DUEL (ARROWS vs WASD)",
+            "BONUS ROUND: IK+ BALL DEFLECT",
         ]
         self.menu_index = 0
         self.mode_label = "1P TOUR"
         self.is_tour_mode = False
         self.tour_step = 0
+        self.pending_bonus_after_pause = False
+        self.p1_belt_name = ""
 
         self.p1 = Fighter(
             name="LEE (P1)",
@@ -96,9 +102,16 @@ class KungFuMontenegroGame:
         self.screen = pygame.display.set_mode(WINDOW_RESOLUTIONS[self.res_index])
         self.sound.play("menu")
 
+    def _apply_tour_belt(self, step: int) -> None:
+        rank_idx = min(step, len(BELT_RANKS) - 1)
+        belt_label, belt_col = BELT_RANKS[rank_idx]
+        self.p1_belt_name = belt_label
+        self.p1.belt_color = belt_col
+
     def _configure_tour_stage(self, step: int) -> None:
         entry = TOUR_LADDER[step]
         self.renderer.set_stage(entry["stage_idx"])
+        self._apply_tour_belt(step)
         self.p1.reset_match()
         self.p2.reset_match()
         self.p2.is_ai = True
@@ -113,10 +126,27 @@ class KungFuMontenegroGame:
             f"VS {entry['cpu_name']} ({entry['belt']})",
             1.5,
         )
+        self.renderer.set_referee_call("IDLE", "HAJIME!", 1.1)
         self.sound.play("gong")
+
+    def start_bonus_round(self, from_tour: bool = False) -> None:
+        self.is_tour_mode = from_tour
+        self.pending_bonus_after_pause = False
+        self.bonus.reset()
+        self.p1.reset_position()
+        self.p1.x = BASE_WIDTH * 0.5
+        self.state = "BONUS"
+        self.renderer.show_banner(
+            "BONUS ROUND: DEFLECT!",
+            "LEFT/RIGHT = HIGH GUARD  |  DOWN + L/R = LOW GUARD",
+            1.8,
+        )
+        self.sound.play("gong")
+        self.sound.start_music()
 
     def start_match(self, option_idx: int) -> None:
         self.show_help = False
+        self.pending_bonus_after_pause = False
         if option_idx == 0:
             self.is_tour_mode = True
             self.tour_step = 0
@@ -124,7 +154,15 @@ class KungFuMontenegroGame:
             self.sound.start_music()
             return
 
+        if option_idx == 5:
+            self.p1_belt_name = ""
+            self.p1.belt_color = PALETTE["p1_belt"]
+            self.start_bonus_round(from_tour=False)
+            return
+
         self.is_tour_mode = False
+        self.p1_belt_name = ""
+        self.p1.belt_color = PALETTE["p1_belt"]
         self.p1.reset_match()
         self.p2.reset_match()
 
@@ -146,6 +184,7 @@ class KungFuMontenegroGame:
             "FIRST TO 3.0 POINTS WINS",
             1.3,
         )
+        self.renderer.set_referee_call("IDLE", "HAJIME!", 1.1)
         self.sound.play("gong")
         self.sound.start_music()
 
@@ -173,25 +212,39 @@ class KungFuMontenegroGame:
         if p1_won:
             self.p1.wins += 1
             if self.is_tour_mode and self.tour_step + 1 < len(TOUR_LADDER):
+                completed_step = self.tour_step
                 self.tour_step += 1
                 self.state = "POINT_PAUSE"
-                self.pause_timer = 1.6
-                next_stage = STAGES[TOUR_LADDER[self.tour_step]["stage_idx"]]["short_name"]
-                self.renderer.show_banner(
-                    "STAGE CLEARED!",
-                    f"NEXT STOP: {next_stage}",
-                    1.6,
-                )
+                self.pause_timer = 1.7
+                new_belt = BELT_RANKS[min(self.tour_step, len(BELT_RANKS) - 1)][0]
+                self.renderer.set_referee_call("WINNER", f"PROMOTED: {new_belt}!", 1.7)
+                # Trigger IK+ bonus round after Stage 1 and Stage 3!
+                if completed_step in (0, 2):
+                    self.pending_bonus_after_pause = True
+                    self.renderer.show_banner(
+                        f"STAGE CLEARED! ({new_belt})",
+                        "NEXT: IK+ BALL DEFLECT BONUS ROUND!",
+                        1.7,
+                    )
+                else:
+                    next_stage = STAGES[TOUR_LADDER[self.tour_step]["stage_idx"]]["short_name"]
+                    self.renderer.show_banner(
+                        f"STAGE CLEARED! ({new_belt})",
+                        f"NEXT STOP: {next_stage}",
+                        1.7,
+                    )
                 self.sound.play("point")
                 return
             banner = (
-                "MONTENEGRO CHAMPION!"
+                "MONTENEGRO BLACK BELT CHAMPION!"
                 if self.is_tour_mode
                 else f"{self.p1.name} WINS!"
             )
+            self.renderer.set_referee_call("WINNER", "WINNER!", 3.2)
         else:
             self.p2.wins += 1
             banner = f"{self.p2.name} WINS!"
+            self.renderer.set_referee_call("WINNER", "WINNER!", 3.2)
 
         self.state = "VICTORY"
         self.pause_timer = 3.2
@@ -240,10 +293,13 @@ class KungFuMontenegroGame:
                     elif is_heavy:
                         self.state = "POINT_PAUSE"
                         self.pause_timer = 1.15
+                        self.renderer.set_referee_call("FULL_POINT", "FULL POINT!", 1.15)
                         self.renderer.show_banner(
                             "FULL POINT!", move_data["name"].upper(), 1.15
                         )
                         self.sound.play("point")
+                    else:
+                        self.renderer.set_referee_call("HALF_POINT", "HALF POINT!", 1.0)
 
     def step(self, dt: float) -> None:
         self.elapsed += dt
@@ -257,12 +313,39 @@ class KungFuMontenegroGame:
             self.p2.anim_time += dt
             return
 
+        if self.state == "BONUS":
+            self.p1.anim_time += dt
+            keys = pygame.key.get_pressed()
+            c1 = self._read_p1_controls(keys)
+            events = self.bonus.update(dt, self.p1, c1)
+            for ev_type, bx, by in events:
+                if ev_type == "DEFLECTED":
+                    self.sound.play("block", 0.85)
+                    self.renderer.spawn_hit_sparks(bx, by, self.p1.facing, blocked=True)
+                elif ev_type == "HIT":
+                    self.sound.play("hit_light", 0.75)
+                    self.renderer.trigger_shake(0.12, 5.0)
+            if self.bonus.timer <= 0:
+                if self.is_tour_mode:
+                    self._configure_tour_stage(self.tour_step)
+                else:
+                    self.state = "VICTORY"
+                    self.renderer.show_banner(
+                        f"BONUS COMPLETE: {self.bonus.deflected_count} DEFLECTED!",
+                        "PRESS ENTER TO PLAY AGAIN OR ESC FOR MENU",
+                        3.5,
+                    )
+                    self.sound.play("point")
+            return
+
         if self.state == "POINT_PAUSE":
             self.pause_timer -= dt
             self.p1.update(dt, self.p2)
             self.p2.update(dt, self.p1)
             if self.pause_timer <= 0:
-                if self.is_tour_mode and self.p1.score >= POINTS_TO_WIN:
+                if self.pending_bonus_after_pause:
+                    self.start_bonus_round(from_tour=True)
+                elif self.is_tour_mode and self.p1.score >= POINTS_TO_WIN:
                     self._configure_tour_stage(self.tour_step)
                 else:
                     self.p1.reset_position()
@@ -379,6 +462,14 @@ class KungFuMontenegroGame:
                     res_label,
                     self.sound.mode_label,
                 )
+            elif self.state == "BONUS":
+                self.renderer.render_bonus(
+                    self.screen,
+                    self.p1,
+                    self.bonus,
+                    self.elapsed,
+                    self.sound.mode_label,
+                )
             else:
                 self.renderer.render_fight(
                     self.screen,
@@ -388,6 +479,7 @@ class KungFuMontenegroGame:
                     self.elapsed,
                     self.mode_label,
                     self.sound.mode_label,
+                    belt_name=self.p1_belt_name,
                     show_help=self.show_help,
                     show_hitboxes=self.show_hitboxes,
                 )

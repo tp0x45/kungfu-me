@@ -6,11 +6,12 @@
 
 Use **Up / Down** (or `W` / `S`) to select a mode, **Left / Right** (or `A` / `D`) to preview any of the four Montenegrin arenas, and **Enter** or **Space** to begin:
 
-1. **1P Montenegro Tour (4 Stages):** Battle sequentially across **Jadran Coast**, **Skadar Lake**, **Durmitor**, and **Podgorica City Kvart**.
+1. **1P Montenegro Tour (4 Stages + Bonus):** Battle across **Jadran Coast**, **Skadar Lake**, **Durmitor**, and **Podgorica City Kvart**, advancing from **White Belt** to **Green**, **Brown**, and **Black Belt**, with **IK+ Ball Deflection Bonus Rounds** between stages.
 2. **1P Single Duel - White Belt:** Entry-level AI (`0.40s` reaction) for practicing spacing, diagonal punches, and somersaults.
 3. **1P Single Duel - Brown Belt:** Balanced AI (`0.23s` reaction) with active high/low defense.
 4. **1P Single Duel - Black Belt:** Fast counter-fighting AI (`0.13s` reaction) that punishes openings.
 5. **2P Local Duel (Arrows vs WASD):** Two players duel side-by-side on the same keyboard.
+6. **Bonus Round: IK+ Ball Deflect:** Jump directly into the 25-second ball-deflection reflex challenge.
 
 ---
 
@@ -64,11 +65,10 @@ All directional inputs are relative to your facing direction (**Forward** = towa
 
 ---
 
-## 4. Defense, Hitboxes & Scoring Rules
+## 4. IK+ Bonus Round & Referee Rules
 
-![Hitbox and Hurtbox Geometry](docs/diagram_hitboxes.png)
+![Bonus Round](docs/screenshot_bonus.png)
 
+- **Montenegrin Referee:** Stands in the background center, follows the duel, and raises his arm to award **Half Point (`0.5`)** or **Full Point (`1.0`)** calls.
+- **IK+ Ball Deflection Bonus Round:** Green jade spheres fly at **head height**; golden wooden spheres fly at **shin height**. Hold **Left** or **Right** to face and deflect high balls, and **Down + Left** or **Down + Right** to crouch-deflect low balls.
 - **Hitboxes & Hurtboxes:** Press `[F2]` during any match to toggle green vulnerable body boxes (*hurtbox*) and red active striking boxes (*hitbox*).
-- **Standing Guard:** Standing neutral (`IDLE`) or stepping back automatically blocks high and mid-level attacks from the front. Attacks from behind after a side-switch cannot be blocked!
-- **Low Guard:** Hold **Down** (crouch) to block low sweeps and low punches.
-- **Match Victory:** Each bout lasts **60 seconds**. Scoring a **1.0 full point** pauses briefly and resets both fighters. First to **3.0 points** wins.

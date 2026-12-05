@@ -2,20 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.4.0] - 2026-12-05
+## [0.5.0] - 2026-12-05
 ### Added
-- Native **1280x720 HD** internal arcade resolution (with clean scaling to `1600x900` and `1920x1080`) for crisp fighters and rich Montenegrin stage scenery.
-- High-detail articulated 16-bit HD martial artist renderer (`sprites.py`) with 3-phase attack animations (anticipation, extended strike with white motion-blur arc, recovery), anatomical limbs, shaded gi/jumpsuit folds, and fluttering headband/belt physics.
-- **IK Diagonal Rising Punch (`Up + Forward + Fire`)** and **Low Lunge Punch (`Down + Forward + Fire`)**, matching classic C64 *International Karate* 8-way + Fire ergonomics.
-- **70 ms Diagonal Jump/Somersault Input Buffer** so pressing `Up` slightly before `Left`/`Right` reliably triggers Front Somersaults (`Up + Forward`) and Backflips (`Up + Backward`).
-- Live `[F2]` Hitbox/Hurtbox debug visualizer during combat.
+- **Montenegrin Folk-Costume Referee:** Animated arena judge who tracks fighters with his gaze, raises his arm for Half Point (`0.5`) and Full Point (`1.0`) calls with speech callouts, and signals match victory.
+- **IK+ Ball Deflection Bonus Round (`bonus.py`):** Classic *International Karate+* style reflex challenge playable both between Montenegro Tour stages and directly from the main menu (`BONUS ROUND: IK+ BALL DEFLECT`). Deflect incoming high and low spheres from both sides using directional blocks (`Left`/`Right` and `Down + Left/Right`).
+- **Dynamic Belt Rank Progression:** In `1P Montenegro Tour`, Player 1 advances visually from White Belt to Green, Brown, and Black Belt after each stage victory.
 
 ### Changed
-- Upgraded all four Montenegrin stages (Jadran Coast, Skadar Lake, Durmitor, Podgorica City Kvart) to full `1280x720` resolution with layered atmospheric details, animated gulls, boats, ripples, and street reflections.
+- **Upgraded 16-Bit HD Fighter Shading (`sprites.py`):** Added 3-tone cel-shaded folds, lapel/collar detail, forearm and shin muscle contours, flowing belt tails, and impact shockwave rings.
+- **Richer 1280x720 Montenegrin Scenery (`renderer.py`):** Enhanced all four stages with layered sunset clouds, Adriatic sailboats, Skadar reeds and mountain reflections, Durmitor alpine lodge and snow ridges, and Podgorica City Kvart boulevard traffic lights and storefront glow.
+
+## [0.4.0] - 2026-12-05
+### Added
+- Native `1280x720` HD resolution, 3-phase articulated limb kinematics, Rising Diagonal Punch (`Up + Forward + Fire`), 75 ms diagonal somersault input buffer, and `[F2]` hitbox overlay.
 
 ## [0.3.0] - 2026-12-05
 ### Added
-- Crisp 2x pixel-art sprites, front/back somersaults, side-switching, reverse back kick, and `Arrows` (P1) / `WASD` (P2) control layout.
+- Front/back somersaults, side-switching, reverse back kick, and `Arrows` (P1) / `WASD` (P2) controls.
 
 ## [0.2.0] - 2026-12-05
 ### Added

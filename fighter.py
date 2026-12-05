@@ -1,5 +1,5 @@
 """
-Fighter state machine, hitboxes, hurtboxes, 70ms diagonal input buffer,
+Fighter state machine, hitboxes, hurtboxes, 75ms diagonal input buffer,
 somersault acrobatics, side-switching, and AI controller for KungFu Montenegro.
 """
 
@@ -66,14 +66,10 @@ class Fighter:
         self.move_has_hit: bool = False
         self.anim_time: float = 0.0
 
-        # Diagonal jump/flip input buffer
         self.jump_buffer_timer: float = 0.0
-
-        # Somersault tracking (front flip & backflip)
         self.flip_dir: int = 0
         self.flip_angle: float = 0.0
 
-        # AI memory
         self.ai_timer: float = 0.0
         self.ai_intent: str = "IDLE"
 
@@ -221,14 +217,12 @@ class Fighter:
         punch = controls.get("punch", False)
         kick = controls.get("kick", False)
 
-        # Auto-face opponent when grounded and idle (allows passing behind opponent first)
         if self.on_ground and self.state == "IDLE" and not (left or right):
             self.facing = 1 if opponent.x >= self.x else -1
 
         forward = (right and self.facing == 1) or (left and self.facing == -1)
         backward = (left and self.facing == 1) or (right and self.facing == -1)
 
-        # 1. Primary Fire Button (IK 8-way + Fire system, including Rising Diagonal Punch!)
         if punch:
             if not self.on_ground:
                 if self.start_attack("JUMP_KICK"):
@@ -236,9 +230,6 @@ class Fighter:
             elif up and forward:
                 if self.start_attack("DIAG_PUNCH"):
                     return "kiai"
-            elif down and forward:
-                if self.start_attack("LOW_PUNCH"):
-                    return "whoosh"
             elif down:
                 if self.start_attack("LOW_PUNCH"):
                     return "whoosh"
@@ -252,7 +243,6 @@ class Fighter:
                 if self.start_attack("JAB"):
                     return "whoosh"
 
-        # 2. Dedicated Kick Button
         if kick:
             if not self.on_ground:
                 if self.start_attack("JUMP_KICK"):
@@ -270,7 +260,6 @@ class Fighter:
                 if self.start_attack("SIDE_KICK"):
                     return "whoosh"
 
-        # 3. Ground movement & buffered somersaults
         if self.on_ground:
             if up:
                 if forward or backward:
@@ -283,7 +272,6 @@ class Fighter:
                         return self._launch_jump_or_flip(False, False)
                 return None
             elif self.jump_buffer_timer > 0.0:
-                # Up was tapped and released within buffer -> vertical jump
                 return self._launch_jump_or_flip(forward, backward)
 
             if down:

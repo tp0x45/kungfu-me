@@ -1,12 +1,12 @@
 """
-Configuration, constants, palettes, Montenegrin stages, and IK-style move definitions
-for KungFu Montenegro (kungfu-me) v0.4.0 (Native 1280x720 HD).
+Configuration, constants, palettes, Montenegrin stages, belt progression,
+and IK-style move definitions for KungFu Montenegro (kungfu-me) v0.5.0.
 """
 
 REPO_NAME = "kungfu-me"
 GAME_TITLE = "KUNGFU MONTENEGRO"
 GAME_SUBTITLE = "16-BIT HD ARCADE MARTIAL ARTS DUEL"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 
 # Native 1280x720 16:9 HD arcade resolution
 BASE_WIDTH = 1280
@@ -19,7 +19,7 @@ WINDOW_RESOLUTIONS = [
     (1920, 1080),
 ]
 
-# Arena geometry (scaled to 1280x720)
+# Arena geometry (1280x720)
 FLOOR_Y = 590
 ARENA_LEFT = 110
 ARENA_RIGHT = BASE_WIDTH - 110
@@ -36,9 +36,18 @@ JUMP_BUFFER_WINDOW = 0.075
 # Match rules
 POINTS_TO_WIN = 3.0
 ROUND_TIME_SECONDS = 60.0
+BONUS_ROUND_SECONDS = 25.0
 
 # Audio modes
 AUDIO_MODES = ["SFX + MUSIC", "SFX ONLY", "MUTED"]
+
+# Belt progression colors for Tour mode
+BELT_RANKS = [
+    ("WHITE BELT", (236, 240, 246)),
+    ("GREEN BELT", (42, 168, 78)),
+    ("BROWN BELT", (134, 78, 38)),
+    ("BLACK BELT", (20, 20, 26)),
+]
 
 # Four iconic Montenegrin arenas (1280x720 HD palettes)
 STAGES = [
@@ -46,34 +55,34 @@ STAGES = [
         "id": "JADRAN",
         "name": "JADRAN COAST - SVETI STEFAN & BAR",
         "short_name": "JADRAN COAST",
-        "sky_top": (18, 16, 48),
-        "sky_mid": (96, 36, 76),
-        "sky_low": (224, 98, 52),
+        "sky_top": (16, 14, 46),
+        "sky_mid": (98, 36, 78),
+        "sky_low": (228, 102, 52),
         "floor_base": (52, 34, 26),
-        "floor_trim": (94, 64, 48),
-        "reflection_alpha": 58,
+        "floor_trim": (98, 66, 48),
+        "reflection_alpha": 60,
     },
     {
         "id": "SKADAR",
         "name": "SKADAR LAKE - VIRPAZAR & VRANJINA",
         "short_name": "SKADAR LAKE",
-        "sky_top": (20, 48, 76),
-        "sky_mid": (58, 110, 128),
-        "sky_low": (166, 204, 182),
-        "floor_base": (60, 64, 70),
-        "floor_trim": (104, 112, 118),
-        "reflection_alpha": 48,
+        "sky_top": (18, 46, 74),
+        "sky_mid": (56, 112, 130),
+        "sky_low": (168, 206, 184),
+        "floor_base": (58, 62, 68),
+        "floor_trim": (106, 114, 120),
+        "reflection_alpha": 50,
     },
     {
         "id": "DURMITOR",
         "name": "DURMITOR - CRNO JEZERO & BOBOTOV KUK",
         "short_name": "DURMITOR",
-        "sky_top": (14, 22, 50),
-        "sky_mid": (38, 64, 108),
-        "sky_low": (122, 152, 190),
-        "floor_base": (46, 50, 58),
-        "floor_trim": (86, 96, 104),
-        "reflection_alpha": 40,
+        "sky_top": (12, 20, 48),
+        "sky_mid": (36, 64, 110),
+        "sky_low": (124, 156, 194),
+        "floor_base": (44, 48, 56),
+        "floor_trim": (88, 98, 106),
+        "reflection_alpha": 42,
     },
     {
         "id": "CITY_KVART",
@@ -83,8 +92,8 @@ STAGES = [
         "sky_mid": (20, 18, 44),
         "sky_low": (38, 28, 68),
         "floor_base": (26, 28, 36),
-        "floor_trim": (66, 76, 98),
-        "reflection_alpha": 68,
+        "floor_trim": (68, 78, 102),
+        "reflection_alpha": 70,
     },
 ]
 
@@ -126,22 +135,27 @@ PALETTE = {
     "text_gold": (255, 212, 71),
     "text_dim": (160, 168, 190),
     "p1_suit": (244, 200, 24),      # Iconic yellow jumpsuit
-    "p1_shade": (176, 130, 10),
-    "p1_highlight": (255, 234, 110),
+    "p1_shade": (172, 126, 10),
+    "p1_highlight": (255, 238, 125),
     "p1_stripe": (20, 20, 26),
     "p1_belt": (20, 20, 26),
     "p2_suit": (236, 240, 248),     # Crisp white/red gi
-    "p2_shade": (164, 174, 196),
+    "p2_shade": (160, 170, 194),
     "p2_highlight": (255, 255, 255),
     "p2_stripe": (204, 34, 44),
     "p2_belt": (204, 34, 44),
     "skin": (238, 188, 144),
-    "skin_shade": (188, 136, 98),
+    "skin_shade": (184, 132, 94),
     "hair": (24, 20, 22),
     "outline": (14, 12, 18),
+    # Traditional Montenegrin folk-costume colors for Referee
+    "ref_vest": (188, 28, 36),       # Crimson dzamadan
+    "ref_gold": (238, 194, 58),      # Gold embroidery
+    "ref_shirt": (242, 242, 238),
+    "ref_trousers": (28, 56, 112),   # Navy blue dimije/breeches
+    "ref_sash": (214, 156, 38),
 }
 
-# HD Move Table (dimensions calibrated to 1280x720)
 MOVES = {
     "JAB": {
         "name": "Quick Jab",
