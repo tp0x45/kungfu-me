@@ -1,5 +1,5 @@
 """
-Unit and integration tests for KungFu Montenegro v0.5.0 combat mechanics,
+Unit and integration tests for KungFu Montenegro v0.6.0 combat mechanics,
 HD hitboxes, diagonal rising punch, buffered somersault side-switching,
 Montenegrin referee state, belt progression, and IK+ ball deflection bonus round.
 """
@@ -122,11 +122,9 @@ def test_montenegro_tour_triggers_bonus_and_promotes_belt() -> None:
     assert game.state == "POINT_PAUSE"
     assert game.pending_bonus_after_pause is True
 
-    # Advance past pause into IK+ Bonus Round
     game.step(2.0)
     assert game.state == "BONUS"
 
-    # Finish bonus round -> advances to Stage 2 (Skadar Lake) with Green Belt
     game.bonus.timer = 0.01
     game.step(0.05)
     assert game.state == "FIGHT"
@@ -140,7 +138,6 @@ def test_bonus_ball_deflection_high_and_low() -> None:
     p1.x = 640.0
     bonus = BonusBallChallenge()
 
-    # High ball from left deflected by facing left
     b_high = IncomingBall(side=-1, high=True, speed=400.0)
     b_high.x = p1.x - 40.0
     bonus.balls = [b_high]
@@ -149,7 +146,6 @@ def test_bonus_ball_deflection_high_and_low() -> None:
     assert events[0][0] == "DEFLECTED"
     assert bonus.deflected_count == 1
 
-    # Low ball from right deflected by crouching + facing right
     b_low = IncomingBall(side=1, high=False, speed=400.0)
     b_low.x = p1.x + 40.0
     bonus.balls = [b_low]

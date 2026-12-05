@@ -1,7 +1,7 @@
 """
-Main entry point and state machine for KungFu Montenegro (kungfu-me) v0.5.0.
+Main entry point and state machine for KungFu Montenegro (kungfu-me) v0.6.0.
 Features Montenegrin Referee, IK+ Ball Deflection Bonus Round, dynamic Tour belt
-progression, and native 1280x720 HD visuals.
+progression, tapered 4-tone HD fighters, and native 1280x720 visuals.
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ class KungFuMontenegroGame:
         self.renderer = ArcadeRenderer()
         self.bonus = BonusBallChallenge()
 
-        self.state = "MENU"  # MENU, FIGHT, POINT_PAUSE, BONUS, VICTORY
+        self.state = "MENU"
         self.menu_options = [
             "1P MONTENEGRO TOUR (4 STAGES + BONUS)",
             "1P SINGLE DUEL - WHITE BELT",
@@ -218,7 +218,6 @@ class KungFuMontenegroGame:
                 self.pause_timer = 1.7
                 new_belt = BELT_RANKS[min(self.tour_step, len(BELT_RANKS) - 1)][0]
                 self.renderer.set_referee_call("WINNER", f"PROMOTED: {new_belt}!", 1.7)
-                # Trigger IK+ bonus round after Stage 1 and Stage 3!
                 if completed_step in (0, 2):
                     self.pending_bonus_after_pause = True
                     self.renderer.show_banner(

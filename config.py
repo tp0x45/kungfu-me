@@ -1,12 +1,12 @@
 """
 Configuration, constants, palettes, Montenegrin stages, belt progression,
-and IK-style move definitions for KungFu Montenegro (kungfu-me) v0.5.0.
+and IK-style move definitions for KungFu Montenegro (kungfu-me) v0.6.0.
 """
 
 REPO_NAME = "kungfu-me"
 GAME_TITLE = "KUNGFU MONTENEGRO"
 GAME_SUBTITLE = "16-BIT HD ARCADE MARTIAL ARTS DUEL"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 
 # Native 1280x720 16:9 HD arcade resolution
 BASE_WIDTH = 1280
@@ -56,33 +56,33 @@ STAGES = [
         "name": "JADRAN COAST - SVETI STEFAN & BAR",
         "short_name": "JADRAN COAST",
         "sky_top": (16, 14, 46),
-        "sky_mid": (98, 36, 78),
-        "sky_low": (228, 102, 52),
+        "sky_mid": (102, 36, 78),
+        "sky_low": (232, 106, 52),
         "floor_base": (52, 34, 26),
         "floor_trim": (98, 66, 48),
-        "reflection_alpha": 60,
+        "reflection_alpha": 62,
     },
     {
         "id": "SKADAR",
         "name": "SKADAR LAKE - VIRPAZAR & VRANJINA",
         "short_name": "SKADAR LAKE",
         "sky_top": (18, 46, 74),
-        "sky_mid": (56, 112, 130),
-        "sky_low": (168, 206, 184),
+        "sky_mid": (56, 114, 132),
+        "sky_low": (172, 210, 186),
         "floor_base": (58, 62, 68),
         "floor_trim": (106, 114, 120),
-        "reflection_alpha": 50,
+        "reflection_alpha": 52,
     },
     {
         "id": "DURMITOR",
         "name": "DURMITOR - CRNO JEZERO & BOBOTOV KUK",
         "short_name": "DURMITOR",
         "sky_top": (12, 20, 48),
-        "sky_mid": (36, 64, 110),
-        "sky_low": (124, 156, 194),
+        "sky_mid": (36, 64, 112),
+        "sky_low": (126, 158, 196),
         "floor_base": (44, 48, 56),
         "floor_trim": (88, 98, 106),
-        "reflection_alpha": 42,
+        "reflection_alpha": 44,
     },
     {
         "id": "CITY_KVART",
@@ -93,7 +93,7 @@ STAGES = [
         "sky_low": (38, 28, 68),
         "floor_base": (26, 28, 36),
         "floor_trim": (68, 78, 102),
-        "reflection_alpha": 70,
+        "reflection_alpha": 72,
     },
 ]
 
@@ -136,7 +136,7 @@ PALETTE = {
     "text_dim": (160, 168, 190),
     "p1_suit": (244, 200, 24),      # Iconic yellow jumpsuit
     "p1_shade": (172, 126, 10),
-    "p1_highlight": (255, 238, 125),
+    "p1_highlight": (255, 240, 132),
     "p1_stripe": (20, 20, 26),
     "p1_belt": (20, 20, 26),
     "p2_suit": (236, 240, 248),     # Crisp white/red gi
@@ -146,13 +146,14 @@ PALETTE = {
     "p2_belt": (204, 34, 44),
     "skin": (238, 188, 144),
     "skin_shade": (184, 132, 94),
+    "skin_hi": (252, 216, 180),
     "hair": (24, 20, 22),
     "outline": (14, 12, 18),
     # Traditional Montenegrin folk-costume colors for Referee
-    "ref_vest": (188, 28, 36),       # Crimson dzamadan
-    "ref_gold": (238, 194, 58),      # Gold embroidery
+    "ref_vest": (188, 28, 36),
+    "ref_gold": (238, 194, 58),
     "ref_shirt": (242, 242, 238),
-    "ref_trousers": (28, 56, 112),   # Navy blue dimije/breeches
+    "ref_trousers": (28, 56, 112),
     "ref_sash": (214, 156, 38),
 }
 

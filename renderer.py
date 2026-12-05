@@ -1,8 +1,8 @@
 """
-Native 1280x720 HD 16-bit arcade renderer for KungFu Montenegro v0.5.0.
-Includes enriched Montenegrin scenery, animated Montenegrin Referee,
-belt rank indicator, IK+ Ball Deflection bonus round rendering,
-and [F1]/[F2] overlays.
+Native 1280x720 HD 16-bit arcade renderer for KungFu Montenegro v0.6.0.
+Includes enriched Montenegrin scenery with mountain water reflections,
+animated Montenegrin Referee, belt rank indicator, IK+ Ball Deflection
+bonus round rendering, and [F1]/[F2] overlays.
 """
 
 from __future__ import annotations
@@ -71,8 +71,7 @@ class ArcadeRenderer:
         self.banner_subtext: str = ""
         self.banner_timer: float = 0.0
 
-        # Referee state
-        self.ref_state: str = "IDLE"  # IDLE, HALF_POINT, FULL_POINT, WINNER
+        self.ref_state: str = "IDLE"
         self.ref_callout: str = ""
         self.ref_timer: float = 0.0
 
@@ -183,12 +182,10 @@ class ArcadeRenderer:
 
         sid = st["id"]
         if sid == "JADRAN":
-            # Layered sunset clouds with golden undersides
             for cx, cy, cw, ch in ((210, 145, 190, 28), (940, 130, 230, 32), (480, 195, 150, 22)):
                 pygame.draw.ellipse(surf, (132, 48, 82), (cx, cy, cw, ch))
                 pygame.draw.ellipse(surf, (244, 136, 72), (cx + 12, cy + ch // 2, cw - 24, ch // 2))
 
-            # Glowing Adriatic sun with retro scanline bands
             pygame.draw.circle(surf, (255, 140, 68), (640, 330), 108)
             pygame.draw.circle(surf, (255, 198, 106), (640, 330), 86)
             pygame.draw.circle(surf, (255, 242, 170), (640, 330), 66)
@@ -207,13 +204,19 @@ class ArcadeRenderer:
             ]
             pygame.draw.polygon(surf, (30, 20, 48), near_ridge)
 
+            # Sea gradient + inverted mountain reflection
             for wy in range(462, FLOOR_Y):
                 t = (wy - 462) / float(FLOOR_Y - 462)
                 sc = self._lerp_color((32, 54, 96), (18, 32, 64), t)
                 pygame.draw.line(surf, sc, (0, wy), (BASE_WIDTH, wy))
+            refl_poly = [(0, 462), (220, 520), (440, 486), (680, 512), (910, 536), (1280, 462)]
+            refl_surf = pygame.Surface((BASE_WIDTH, 130), pygame.SRCALPHA)
+            pygame.draw.polygon(
+                refl_surf, (22, 18, 44, 85), [(x, y - 462) for x, y in refl_poly]
+            )
+            surf.blit(refl_surf, (0, 462))
 
         elif sid == "SKADAR":
-            # Soft morning clouds
             for cx, cy, cw, ch in ((180, 128, 210, 30), (620, 152, 180, 24)):
                 pygame.draw.ellipse(surf, (218, 234, 232), (cx, cy, cw, ch))
 
@@ -224,7 +227,6 @@ class ArcadeRenderer:
                 (1280, 358), (1280, 456),
             ]
             pygame.draw.polygon(surf, (82, 124, 138), prokletije)
-            # Twin conical islands (Vranjina & Lesendro) + tiny monastery silhouette
             pygame.draw.polygon(surf, (34, 76, 64), [(240, 458), (380, 326), (530, 458)])
             pygame.draw.polygon(surf, (46, 94, 74), [(380, 326), (440, 458), (530, 458)])
             pygame.draw.polygon(surf, (38, 84, 66), [(710, 458), (855, 312), (1010, 458)])
@@ -235,6 +237,11 @@ class ArcadeRenderer:
                 t = (wy - 458) / float(FLOOR_Y - 458)
                 lc = self._lerp_color((36, 98, 102), (22, 66, 74), t)
                 pygame.draw.line(surf, lc, (0, wy), (BASE_WIDTH, wy))
+            # Soft inverted island reflections in Skadar Lake
+            refl = pygame.Surface((BASE_WIDTH, 132), pygame.SRCALPHA)
+            pygame.draw.polygon(refl, (24, 58, 52, 95), [(240, 0), (380, 96), (530, 0)])
+            pygame.draw.polygon(refl, (24, 58, 52, 95), [(710, 0), (855, 104), (1010, 0)])
+            surf.blit(refl, (0, 458))
 
         elif sid == "DURMITOR":
             pygame.draw.circle(surf, (238, 244, 255), (290, 184), 38)
@@ -256,6 +263,11 @@ class ArcadeRenderer:
                 t = (wy - 458) / float(FLOOR_Y - 458)
                 wc = self._lerp_color((20, 56, 72), (12, 36, 48), t)
                 pygame.draw.line(surf, wc, (0, wy), (BASE_WIDTH, wy))
+            # Inverted mountain peak reflection in Crno Jezero
+            refl = pygame.Surface((BASE_WIDTH, 132), pygame.SRCALPHA)
+            pygame.draw.polygon(refl, (16, 36, 54, 95), [(210, 0), (365, 112), (490, 0)])
+            pygame.draw.polygon(refl, (16, 36, 54, 95), [(490, 0), (650, 122), (790, 0)])
+            surf.blit(refl, (0, 458))
 
         elif sid == "CITY_KVART":
             rng = random.Random(1972)
@@ -265,7 +277,6 @@ class ArcadeRenderer:
                 r = rng.choice([1, 2])
                 pygame.draw.circle(surf, (215, 225, 248), (sx, sy), r)
 
-            # Crescent moon over Podgorica
             pygame.draw.circle(surf, (246, 242, 214), (1080, 134), 24)
             pygame.draw.circle(surf, st["sky_top"], (1090, 128), 22)
 
@@ -279,9 +290,10 @@ class ArcadeRenderer:
             for bx, by, bw, bh, bcol in buildings:
                 pygame.draw.rect(surf, bcol, (bx, by, bw, bh))
                 pygame.draw.rect(surf, (52, 60, 94), (bx, by, bw, bh), 2)
-                # Rooftop antenna / penthouse trim
                 pygame.draw.rect(surf, (38, 44, 72), (bx + 24, by - 14, bw - 48, 14))
-                for wy in range(by + 22, FLOOR_Y - 42, 30):
+                # Ground-floor glass storefronts
+                pygame.draw.rect(surf, (34, 46, 74), (bx + 12, FLOOR_Y - 36, bw - 24, 32))
+                for wy in range(by + 22, FLOOR_Y - 48, 30):
                     for wx in range(bx + 18, bx + bw - 26, 34):
                         lit = rng.random() < 0.48
                         wcol = (255, 216, 118) if lit else (16, 18, 32)
@@ -306,7 +318,6 @@ class ArcadeRenderer:
                 pygame.draw.rect(self.canvas, (148, 62, 48), (rx, 412, 12, 8))
             pygame.draw.line(self.canvas, (38, 28, 52), (isle_x - 52, 456), (isle_x + 24, 448), 7)
 
-            # Distant sailboat gliding across horizon
             sail_x = int((860 - elapsed * 14) % BASE_WIDTH)
             pygame.draw.polygon(
                 self.canvas, (238, 224, 206), [(sail_x, 452), (sail_x + 16, 452), (sail_x + 2, 422)]
@@ -341,7 +352,6 @@ class ArcadeRenderer:
                 (56, 36, 24),
                 [(boat_x - 48, 494), (boat_x + 48, 494), (boat_x + 32, 508), (boat_x - 32, 508)],
             )
-            # Reeds on left & right shoreline
             for rx in (45, 58, 72, 1195, 1210, 1225):
                 sway = int(math.sin(elapsed * 2.6 + rx) * 4)
                 pygame.draw.line(self.canvas, (42, 108, 62), (rx, 588), (rx + sway, 518), 3)
@@ -363,7 +373,6 @@ class ArcadeRenderer:
                     (26, 62, 48),
                     [(px + 4, 458 - h * 0.35), (px + 20, 458 - h), (px + 36, 458 - h * 0.35)],
                 )
-            # Mountain hut silhouette on left shore
             hut_x = int(175 + parallax)
             pygame.draw.rect(self.canvas, (52, 34, 24), (hut_x, 434, 38, 24))
             pygame.draw.polygon(
@@ -387,7 +396,6 @@ class ArcadeRenderer:
             lbl2 = self.font_small.render("DOJO PG", True, (130, 242, 255))
             self.canvas.blit(lbl2, (neon2_x + 26, 429))
 
-            # Distant boulevard car lights gliding across background
             car_x = int((elapsed * 165) % (BASE_WIDTH + 120) - 60)
             pygame.draw.ellipse(self.canvas, (255, 70, 70), (car_x, 568, 16, 6))
             pygame.draw.ellipse(self.canvas, (255, 240, 180), (car_x + 38, 568, 18, 6))
@@ -402,7 +410,6 @@ class ArcadeRenderer:
                 self.canvas.blit(glow, (lamp_x - 60, 396))
                 pygame.draw.circle(self.canvas, (255, 232, 150), (lamp_x, 392), 9)
 
-        # Ground / Pier / Stone Path / Wet Asphalt
         pygame.draw.rect(
             self.canvas, st["floor_base"], (0, FLOOR_Y, BASE_WIDTH, BASE_HEIGHT - FLOOR_Y)
         )
@@ -478,7 +485,6 @@ class ArcadeRenderer:
     ) -> None:
         self._draw_arena(p1, p2, elapsed)
 
-        # Animated Montenegrin Referee in background center
         mid_x = (p1.x + p2.x) * 0.5
         gaze = 1 if mid_x > BASE_WIDTH * 0.5 + 30 else (-1 if mid_x < BASE_WIDTH * 0.5 - 30 else 0)
         render_referee_hd(
@@ -492,7 +498,6 @@ class ArcadeRenderer:
             font_small=self.font_small,
         )
 
-        # Contact shadows
         for f in (p1, p2):
             shadow_w = 68 if f.on_ground else max(28, int(68 - (FLOOR_Y - f.y) * 0.14))
             pygame.draw.ellipse(
@@ -548,7 +553,6 @@ class ArcadeRenderer:
     ) -> None:
         self._draw_arena(p1, p1, elapsed)
 
-        # Contact shadow & centered fighter
         pygame.draw.ellipse(
             self.canvas, (18, 16, 20), (int(p1.x) - 34, FLOOR_Y - 5, 68, 12)
         )
@@ -562,7 +566,6 @@ class ArcadeRenderer:
                 self.canvas, p.color, (int(p.x), int(p.y), p.size, p.size)
             )
 
-        # Bonus HUD
         pygame.draw.rect(self.canvas, PALETTE["hud_bg"], (0, 0, BASE_WIDTH, 76))
         pygame.draw.line(self.canvas, PALETTE["hud_border"], (0, 76), (BASE_WIDTH, 76), 3)
 

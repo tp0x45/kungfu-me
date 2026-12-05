@@ -14,10 +14,11 @@ import pygame
 from config import BASE_WIDTH, BONUS_ROUND_SECONDS, FLOOR_Y, PALETTE
 from fighter import Fighter
 
+BASE_HEIGHT_LIMIT = 760
+
 
 class IncomingBall:
     def __init__(self, side: int, high: bool, speed: float) -> None:
-        # side: -1 = spawns on left moving right, 1 = spawns on right moving left
         self.side = side
         self.high = high
         self.x = 60.0 if side == -1 else float(BASE_WIDTH - 60)
@@ -34,14 +35,10 @@ class IncomingBall:
             self.vy += 980.0 * dt
             self.y += self.vy * dt
         else:
-            # Gentle sinusoidal arc toward fighter
             self.y += math.sin(self.x * 0.018) * 35.0 * dt
 
         if self.x < -40 or self.x > BASE_WIDTH + 40 or self.y > BASE_HEIGHT_LIMIT:
             self.active = False
-
-
-BASE_HEIGHT_LIMIT = 760
 
 
 class BonusBallChallenge:
@@ -65,14 +62,9 @@ class BonusBallChallenge:
     def update(
         self, dt: float, fighter: Fighter, controls: dict[str, bool]
     ) -> list[tuple[str, float, float]]:
-        """
-        Update bonus round state and return list of events:
-        ('DEFLECTED', x, y) or ('HIT', x, y).
-        """
         events: list[tuple[str, float, float]] = []
         self.timer = max(0.0, self.timer - dt)
 
-        # Update fighter facing & guard stance directly from directional inputs
         left = controls.get("left", False)
         right = controls.get("right", False)
         down = controls.get("down", False)
@@ -89,7 +81,6 @@ class BonusBallChallenge:
         else:
             fighter.state = "IDLE"
 
-        # Spawn balls with escalating speed
         self.spawn_timer -= dt
         if self.spawn_timer <= 0 and self.timer > 1.2:
             elapsed_ratio = 1.0 - (self.timer / BONUS_ROUND_SECONDS)
@@ -100,7 +91,6 @@ class BonusBallChallenge:
             speed = 430.0 + elapsed_ratio * 240.0
             self.balls.append(IncomingBall(side=side, high=high, speed=speed))
 
-        # Check collisions with fighter guard zone
         for ball in self.balls:
             ball.update(dt)
             if not ball.active or ball.deflected:
@@ -135,7 +125,6 @@ class BonusBallChallenge:
         for b in self.balls:
             cx, cy = int(b.x), int(b.y)
             r = b.radius
-            # Crisp shaded jade/wooden sphere with dark outline
             pygame.draw.circle(surf, PALETTE["outline"], (cx, cy), r + 2)
             base_col = (52, 188, 128) if b.high else (218, 148, 54)
             shade_col = (26, 118, 78) if b.high else (142, 86, 26)

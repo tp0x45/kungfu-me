@@ -45,7 +45,9 @@ Use **Up / Down** (or `W` / `S`) to select a mode, **Left / Right** (or `A` / `D
 
 ---
 
-## 3. Complete IK 8-Way Move List & Acrobatics
+## 3. Complete IK 8-Way Move List & Conceptual Combat Model
+
+![Conceptual Combat Diagram](docs/conceptual_combat_diagram.png)
 
 All directional inputs are relative to your facing direction (**Forward** = toward opponent, **Back** = away from opponent):
 

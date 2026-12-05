@@ -1,7 +1,8 @@
 """
-Procedural 16-bit arcade synthesizer using NumPy and pygame.mixer.
-Generates all sound effects (gong, whooshes, impacts, block, kiai shout,
-round fanfare) and an optional Balkan/pentatonic kung-fu groove loop in memory.
+Enhanced 16-bit arcade synthesizer using NumPy and pygame.mixer (v0.6.0).
+Synthesizes rich FM bronze gong, dual-formant kiai shouts, layered sub-bass +
+foley impact punches/kicks, wooden blocks, and a 7/8 Balkan-pentatonic bass +
+plucked lead groove loop in memory.
 """
 
 from __future__ import annotations
@@ -19,6 +20,24 @@ def _to_sound(mono_wave: np.ndarray) -> pygame.mixer.Sound:
     pcm = (clipped * 32767).astype(np.int16)
     stereo = np.column_stack((pcm, pcm))
     return pygame.sndarray.make_sound(stereo)
+
+
+def _pluck_note(freq: float, duration: float, rng: np.random.Generator) -> np.ndarray:
+    """Karplus-Strong inspired plucked string / gusle-lute harmonic voice."""
+    n_samples = int(SAMPLE_RATE * duration)
+    if freq <= 0:
+        return np.zeros(n_samples, dtype=np.float64)
+    period = max(2, int(SAMPLE_RATE / freq))
+    buf = rng.uniform(-1.0, 1.0, period)
+    out = np.zeros(n_samples, dtype=np.float64)
+    idx = 0
+    for i in range(n_samples):
+        out[i] = buf[idx]
+        next_idx = (idx + 1) % period
+        buf[idx] = 0.992 * 0.5 * (buf[idx] + buf[next_idx])
+        idx = next_idx
+    env = np.exp(-np.linspace(0, duration, n_samples, False) * 3.5)
+    return out * env
 
 
 class RetroSoundEngine:
@@ -80,89 +99,112 @@ class RetroSoundEngine:
     def _build_bank(self) -> None:
         rng = np.random.default_rng(42)
 
-        t = np.linspace(0, 0.14, int(SAMPLE_RATE * 0.14), False)
+        # 1. Air Whoosh (band-shaped noise sweep)
+        t = np.linspace(0, 0.15, int(SAMPLE_RATE * 0.15), False)
         noise = rng.uniform(-1.0, 1.0, len(t))
-        env = np.sin(np.pi * (t / 0.14)) ** 1.4
-        kernel = np.ones(14) / 14.0
-        whoosh = np.convolve(noise, kernel, mode="same") * env * 0.55
+        env = np.sin(np.pi * (t / 0.15)) ** 1.3
+        kernel = np.ones(12) / 12.0
+        whoosh = np.convolve(noise, kernel, mode="same") * env * 0.58
         self.sounds["whoosh"] = _to_sound(whoosh)
 
-        t = np.linspace(0, 0.16, int(SAMPLE_RATE * 0.16), False)
-        freq = 165.0 * np.exp(-t * 16.0) + 48.0
+        # 2. Light Hit (crisp leather snap + mid thump)
+        t = np.linspace(0, 0.17, int(SAMPLE_RATE * 0.17), False)
+        freq = 175.0 * np.exp(-t * 18.0) + 52.0
         phase = 2 * np.pi * np.cumsum(freq) / SAMPLE_RATE
-        body = np.sin(phase) * np.exp(-t * 20.0)
-        snap = rng.uniform(-1.0, 1.0, len(t)) * np.exp(-t * 48.0) * 0.55
-        self.sounds["hit_light"] = _to_sound((body * 0.8 + snap) * 0.85)
+        body = np.sin(phase) * np.exp(-t * 19.0)
+        snap = rng.uniform(-1.0, 1.0, len(t)) * np.exp(-t * 45.0) * 0.62
+        self.sounds["hit_light"] = _to_sound((body * 0.8 + snap) * 0.88)
 
-        t = np.linspace(0, 0.26, int(SAMPLE_RATE * 0.26), False)
-        freq = 140.0 * np.exp(-t * 12.0) + 36.0
+        # 3. Heavy Hit (cinematic martial-arts sub punch + transient smack)
+        t = np.linspace(0, 0.28, int(SAMPLE_RATE * 0.28), False)
+        freq = 148.0 * np.exp(-t * 12.5) + 34.0
         phase = 2 * np.pi * np.cumsum(freq) / SAMPLE_RATE
-        body = np.tanh(2.2 * np.sin(phase)) * np.exp(-t * 13.0)
-        crunch = rng.uniform(-1.0, 1.0, len(t)) * np.exp(-t * 28.0) * 0.65
-        self.sounds["hit_heavy"] = _to_sound((body * 0.85 + crunch) * 0.9)
+        sub = np.tanh(2.5 * np.sin(phase)) * np.exp(-t * 12.0)
+        crunch = rng.uniform(-1.0, 1.0, len(t)) * np.exp(-t * 26.0) * 0.72
+        self.sounds["hit_heavy"] = _to_sound((sub * 0.88 + crunch) * 0.92)
 
-        t = np.linspace(0, 0.11, int(SAMPLE_RATE * 0.11), False)
+        # 4. Block / Parry (resonant forearm / woodblock clack)
+        t = np.linspace(0, 0.12, int(SAMPLE_RATE * 0.12), False)
         clack = (
-            np.sin(2 * np.pi * 520 * t) * 0.5
-            + np.sin(2 * np.pi * 890 * t) * 0.4
-            + np.sign(np.sin(2 * np.pi * 240 * t)) * 0.2
-        ) * np.exp(-t * 36.0)
-        self.sounds["block"] = _to_sound(clack * 0.75)
+            np.sin(2 * np.pi * 540 * t) * 0.52
+            + np.sin(2 * np.pi * 920 * t) * 0.42
+            + np.sign(np.sin(2 * np.pi * 250 * t)) * 0.22
+        ) * np.exp(-t * 34.0)
+        self.sounds["block"] = _to_sound(clack * 0.78)
 
-        t = np.linspace(0, 0.24, int(SAMPLE_RATE * 0.24), False)
-        pitch = 310.0 + 95.0 * np.sin(np.pi * (t / 0.24)) - 70.0 * (t / 0.24)
+        # 5. Kiai ("WATAA!" dual-formant vocal shout)
+        t = np.linspace(0, 0.25, int(SAMPLE_RATE * 0.25), False)
+        pitch = 320.0 + 105.0 * np.sin(np.pi * (t / 0.25)) - 75.0 * (t / 0.25)
         phase = 2 * np.pi * np.cumsum(pitch) / SAMPLE_RATE
         saw = 2.0 * ((phase / (2 * np.pi)) % 1.0) - 1.0
-        formant1 = np.sin(2 * np.pi * 780 * t)
-        formant2 = np.sin(2 * np.pi * 1240 * t)
-        vocal = np.tanh((saw * 0.6 + formant1 * 0.35 + formant2 * 0.25) * 1.6)
-        env = np.sin(np.pi * (t / 0.24)) ** 0.7
-        self.sounds["kiai"] = _to_sound(vocal * env * 0.6)
+        formant1 = np.sin(2 * np.pi * 760 * t)
+        formant2 = np.sin(2 * np.pi * 1280 * t)
+        vocal = np.tanh((saw * 0.58 + formant1 * 0.36 + formant2 * 0.26) * 1.75)
+        env = np.sin(np.pi * (t / 0.25)) ** 0.65
+        self.sounds["kiai"] = _to_sound(vocal * env * 0.64)
 
-        t = np.linspace(0, 1.35, int(SAMPLE_RATE * 1.35), False)
-        carrier = 112.0
-        mod1 = np.sin(2 * np.pi * 168.0 * t) * 2.4 * np.exp(-t * 2.6)
-        mod2 = np.sin(2 * np.pi * 293.0 * t) * 1.3 * np.exp(-t * 4.5)
+        # 6. Bronze Temple Gong (rich multi-partial FM shimmer)
+        t = np.linspace(0, 1.45, int(SAMPLE_RATE * 1.45), False)
+        carrier = 110.0
+        mod1 = np.sin(2 * np.pi * 165.0 * t) * 2.5 * np.exp(-t * 2.4)
+        mod2 = np.sin(2 * np.pi * 289.0 * t) * 1.4 * np.exp(-t * 4.2)
         gong = (
-            np.sin(2 * np.pi * carrier * t + mod1 + mod2) * np.exp(-t * 1.9)
-            + 0.35 * np.sin(2 * np.pi * 224.0 * t) * np.exp(-t * 2.8)
+            np.sin(2 * np.pi * carrier * t + mod1 + mod2) * np.exp(-t * 1.8)
+            + 0.38 * np.sin(2 * np.pi * 220.0 * t) * np.exp(-t * 2.6)
+            + 0.20 * np.sin(2 * np.pi * 330.0 * t) * np.exp(-t * 3.4)
         )
-        self.sounds["gong"] = _to_sound(gong * 0.85)
+        self.sounds["gong"] = _to_sound(gong * 0.88)
 
+        # 7. Point / Victory Fanfare (Phrygian dominant arpeggio)
         notes = [293.66, 311.13, 369.99, 440.0, 587.33]
         segments = []
         for idx, f in enumerate(notes):
-            dur = 0.09 if idx < len(notes) - 1 else 0.28
+            dur = 0.09 if idx < len(notes) - 1 else 0.30
             tn = np.linspace(0, dur, int(SAMPLE_RATE * dur), False)
-            sq = np.sign(np.sin(2 * np.pi * f * tn)) * 0.35
-            tri = (2 * np.abs(2 * ((f * tn) % 1.0) - 1) - 1) * 0.45
-            env = np.exp(-tn * (8.0 if idx < len(notes) - 1 else 4.0))
+            sq = np.sign(np.sin(2 * np.pi * f * tn)) * 0.32
+            tri = (2 * np.abs(2 * ((f * tn) % 1.0) - 1) - 1) * 0.48
+            env = np.exp(-tn * (8.0 if idx < len(notes) - 1 else 3.8))
             segments.append((sq + tri) * env)
-        self.sounds["point"] = _to_sound(np.concatenate(segments) * 0.75)
+        self.sounds["point"] = _to_sound(np.concatenate(segments) * 0.78)
 
+        # 8. Menu select blip
         t = np.linspace(0, 0.06, int(SAMPLE_RATE * 0.06), False)
         blip = np.sign(np.sin(2 * np.pi * 660 * t)) * np.exp(-t * 28.0) * 0.45
         self.sounds["menu"] = _to_sound(blip)
 
+        # 9. Background 7/8 Montenegrin-KungFu Groove Loop (Bass + Plucked Lead + Tapan Drum)
         beat_dur = 0.165
-        pattern = [
+        bass_pattern = [
             146.83, 0, 146.83, 155.56, 185.00, 155.56, 146.83,
             130.81, 0, 130.81, 146.83, 155.56, 185.00, 220.00,
             146.83, 0, 220.00, 185.00, 155.56, 146.83, 130.81,
             110.00, 130.81, 146.83, 0, 185.00, 155.56, 146.83,
         ]
+        lead_pattern = [
+            587.33, 0, 0, 622.25, 0, 739.99, 0,
+            523.25, 0, 0, 587.33, 0, 622.25, 0,
+            587.33, 0, 880.00, 0, 739.99, 0, 622.25,
+            587.33, 0, 0, 440.00, 0, 587.33, 0,
+        ]
         loop_parts = []
-        for step, freq in enumerate(pattern):
+        for step, (bfreq, lfreq) in enumerate(zip(bass_pattern, lead_pattern)):
             ts = np.linspace(0, beat_dur, int(SAMPLE_RATE * beat_dur), False)
-            if freq > 0:
-                tri = 2 * np.abs(2 * ((freq * ts) % 1.0) - 1) - 1
-                bass = tri * np.exp(-ts * 7.2) * 0.42
+            if bfreq > 0:
+                tri = 2 * np.abs(2 * ((bfreq * ts) % 1.0) - 1) - 1
+                bass = tri * np.exp(-ts * 7.0) * 0.38
             else:
                 bass = np.zeros_like(ts)
+
+            lead = _pluck_note(lfreq, beat_dur, rng) * 0.26 if lfreq > 0 else np.zeros_like(ts)
+
             bar_pos = step % 7
-            if bar_pos in (0, 3, 5):
-                perc = rng.uniform(-1.0, 1.0, len(ts)) * np.exp(-ts * 58.0) * 0.16
+            if bar_pos == 0:
+                # Deep tapan bass drum accent
+                drum = np.sin(2 * np.pi * 78.0 * np.exp(-ts * 14.0) * ts) * np.exp(-ts * 22.0) * 0.32
+            elif bar_pos in (3, 5):
+                drum = rng.uniform(-1.0, 1.0, len(ts)) * np.exp(-ts * 56.0) * 0.16
             else:
-                perc = np.zeros_like(ts)
-            loop_parts.append(bass + perc)
+                drum = np.zeros_like(ts)
+
+            loop_parts.append(bass + lead + drum)
         self.music_sound = _to_sound(np.concatenate(loop_parts))
