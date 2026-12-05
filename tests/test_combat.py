@@ -39,6 +39,9 @@ def test_full_point_palm_strike_lands_scores_and_triggers_referee() -> None:
     game.start_match(1)
     game.p1.x = 600.0
     game.p2.x = 676.0
+    # Defender advancing (not in neutral/retreat guard) so strike lands cleanly
+    game.p2.state = "WALK"
+    game.p2.vx = -50.0
 
     assert game.p1.start_attack("PALM")
     game.p1.update(MOVES["PALM"]["startup"] + 0.01, game.p2)
@@ -115,6 +118,10 @@ def test_montenegro_tour_triggers_bonus_and_promotes_belt() -> None:
     game.p1.score = POINTS_TO_WIN - 1.0
     game.p1.x = 600.0
     game.p2.x = 680.0
+    # Defender advancing (not guarding) so winning strike lands
+    game.p2.state = "WALK"
+    game.p2.vx = -50.0
+
     game.p1.start_attack("SIDE_KICK")
     game.p1.update(MOVES["SIDE_KICK"]["startup"] + 0.01, game.p2)
     game.resolve_combat()

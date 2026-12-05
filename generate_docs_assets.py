@@ -17,19 +17,15 @@ from main import KungFuMontenegroGame
 def _generate_app_icon() -> None:
     """Render a crisp 256x256 desktop launcher icon."""
     icon = pygame.Surface((256, 256), pygame.SRCALPHA)
-    # Dark navy & gold emblem background
     pygame.draw.rect(icon, (18, 22, 42), (12, 12, 232, 232), border_radius=44)
     pygame.draw.rect(icon, PALETTE["hud_border"], (12, 12, 232, 232), 6, border_radius=44)
-    # Rising Adriatic sun disc
     pygame.draw.circle(icon, (232, 102, 52), (128, 128), 76)
     pygame.draw.circle(icon, (255, 212, 71), (128, 128), 54)
-    # Stylized martial arts fist emblem
     pygame.draw.rect(icon, PALETTE["outline"], (88, 92, 80, 72), border_radius=14)
     pygame.draw.rect(icon, PALETTE["p1_suit"], (93, 97, 70, 62), border_radius=11)
     for fx in (104, 120, 136, 152):
         pygame.draw.line(icon, PALETTE["outline"], (fx, 97), (fx, 124), 3)
     pygame.draw.line(icon, PALETTE["outline"], (93, 126), (163, 126), 4)
-    # Crimson Montenegrin belt band
     pygame.draw.rect(icon, (196, 32, 42), (76, 168, 104, 16), border_radius=4)
     pygame.image.save(icon, "docs/kungfu-me-icon.png")
 
@@ -49,10 +45,12 @@ def _generate_conceptual_combat_diagram() -> None:
     )
     surf.blit(title, (560 - title.get_width() // 2, 18))
 
-    # Left panel: IK 8-Way + Fire Directional Rose
     pygame.draw.rect(surf, (24, 30, 52), (40, 70, 490, 390), border_radius=8)
     pygame.draw.rect(surf, PALETTE["hud_border"], (40, 70, 490, 390), 2, border_radius=8)
-    surf.blit(font_b.render("1. IK 8-WAY DIRECTIONAL + FIRE MATRIX", True, PALETTE["text_gold"]), (62, 86))
+    surf.blit(
+        font_b.render("1. IK 8-WAY DIRECTIONAL + FIRE MATRIX", True, PALETTE["text_gold"]),
+        (62, 86),
+    )
 
     cx, cy = 285, 275
     pygame.draw.circle(surf, (44, 54, 88), (cx, cy), 86, 2)
@@ -73,10 +71,12 @@ def _generate_conceptual_combat_diagram() -> None:
     for lx, ly, txt, col in labels:
         surf.blit(font_s.render(txt, True, col), (lx, ly))
 
-    # Right panel: 3-Phase Attack Frame Timeline & Guard Rules
     pygame.draw.rect(surf, (24, 30, 52), (560, 70, 520, 390), border_radius=8)
     pygame.draw.rect(surf, PALETTE["hud_border"], (560, 70, 520, 390), 2, border_radius=8)
-    surf.blit(font_b.render("2. 3-PHASE STRIKE KINEMATICS & GUARD", True, PALETTE["text_gold"]), (582, 86))
+    surf.blit(
+        font_b.render("2. 3-PHASE STRIKE KINEMATICS & GUARD", True, PALETTE["text_gold"]),
+        (582, 86),
+    )
 
     phases = [
         (585, 130, 130, 54, "WINDUP", "60-130 ms", (70, 110, 175)),
@@ -103,10 +103,11 @@ def _generate_conceptual_combat_diagram() -> None:
 
 def main() -> None:
     os.makedirs("docs", exist_ok=True)
+    game = KungFuMontenegroGame(headless=True)
+    pygame.font.init()
+
     _generate_app_icon()
     _generate_conceptual_combat_diagram()
-
-    game = KungFuMontenegroGame(headless=True)
 
     # 1. Title Menu screenshot
     game.renderer.set_stage(0)
@@ -201,7 +202,9 @@ def main() -> None:
     font_b = pygame.font.SysFont("monospace", 15, bold=True)
     font_s = pygame.font.SysFont("monospace", 13)
 
-    title = font_h.render("KUNGFU MONTENEGRO (kungfu-me) v0.6.0 - ARCHITECTURE", True, (255, 212, 71))
+    title = font_h.render(
+        "KUNGFU MONTENEGRO (kungfu-me) v0.6.0 - ARCHITECTURE", True, (255, 212, 71)
+    )
     arch.blit(title, (560 - title.get_width() // 2, 20))
 
     boxes = [
