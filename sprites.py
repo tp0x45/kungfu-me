@@ -26,7 +26,6 @@ def _draw_tapered_limb(
     hi_col: tuple[int, int, int] | None = None,
     stripe_col: tuple[int, int, int] | None = None,
 ) -> None:
-    """Draw a tapered, dark-outlined, 3-tone shaded anatomical limb segment."""
     x1, y1 = p1
     x2, y2 = p2
     dx = x2 - x1
@@ -44,7 +43,6 @@ def _draw_tapered_limb(
     or1 = r1 + 2.0
     or2 = r2 + 2.0
 
-    # Outer dark outline
     out_pts = [
         (x1 + nx * or1, y1 + ny * or1),
         (x2 + nx * or2, y2 + ny * or2),
@@ -55,7 +53,6 @@ def _draw_tapered_limb(
     pygame.draw.circle(surf, PALETTE["outline"], (int(x1), int(y1)), int(or1))
     pygame.draw.circle(surf, PALETTE["outline"], (int(x2), int(y2)), int(or2))
 
-    # Main limb fill
     in_pts = [
         (x1 + nx * r1, y1 + ny * r1),
         (x2 + nx * r2, y2 + ny * r2),
@@ -66,7 +63,6 @@ def _draw_tapered_limb(
     pygame.draw.circle(surf, main_col, (int(x1), int(y1)), int(r1))
     pygame.draw.circle(surf, main_col, (int(x2), int(y2)), int(r2))
 
-    # Deep lower-edge shadow band
     sh_pts = [
         (x1 - nx * (r1 * 0.25), y1 - ny * (r1 * 0.25)),
         (x2 - nx * (r2 * 0.25), y2 - ny * (r2 * 0.25)),
@@ -75,7 +71,6 @@ def _draw_tapered_limb(
     ]
     pygame.draw.polygon(surf, shade_col, sh_pts)
 
-    # Top specular highlight ridge
     if hi_col is not None:
         pygame.draw.line(
             surf,
@@ -85,7 +80,6 @@ def _draw_tapered_limb(
             2,
         )
 
-    # Martial arts side stripe
     if stripe_col is not None:
         pygame.draw.line(
             surf,
@@ -106,7 +100,6 @@ def _draw_fist(
     pygame.draw.circle(surf, PALETTE["outline"], (cx, cy), radius + 2)
     pygame.draw.circle(surf, PALETTE["skin_shade"], (cx, cy), radius)
     pygame.draw.circle(surf, PALETTE["skin"], (cx + facing, cy - 1), max(2, radius - 2))
-    # Knuckle highlight
     pygame.draw.circle(surf, PALETTE["skin_hi"], (cx + facing * 2, cy - 2), 2)
 
 
@@ -134,7 +127,6 @@ def _draw_shoe(
     pygame.draw.polygon(surf, PALETTE["outline"], [(px - 2, py - 2) for px, py in pts])
     pygame.draw.polygon(surf, PALETTE["outline"], [(px + 2, py + 2) for px, py in pts])
     pygame.draw.polygon(surf, (34, 36, 46), pts)
-    # White sole & stripe
     pygame.draw.line(
         surf,
         (225, 228, 236),
@@ -156,7 +148,6 @@ def _draw_sculpted_head(
     skin_sh = PALETTE["skin_shade"]
     hair = PALETTE["hair"]
 
-    # Cranium + sculpted jawline polygon
     head_pts = [
         (hx - facing * 11, hy - 12),
         (hx + facing * 10, hy - 12),
@@ -169,7 +160,6 @@ def _draw_sculpted_head(
     pygame.draw.polygon(surf, outline, [(px + 2, py + 2) for px, py in head_pts])
     pygame.draw.polygon(surf, skin, head_pts)
 
-    # Cheek/jaw shadow & ear
     pygame.draw.polygon(
         surf,
         skin_sh,
@@ -182,14 +172,12 @@ def _draw_sculpted_head(
     )
     pygame.draw.circle(surf, skin_sh, (hx - facing * 4, hy + 1), 3)
 
-    # Nose bridge & brow + focused eye
     pygame.draw.line(
         surf, outline, (hx + facing * 5, hy - 4), (hx + facing * 11, hy - 3), 2
     )
     pygame.draw.rect(surf, (255, 255, 255), (hx + facing * 6, hy - 2, 4, 2))
     pygame.draw.rect(surf, outline, (hx + facing * 8, hy - 2, 2, 2))
 
-    # Martial arts hair + headband
     hair_pts = [
         (hx - facing * 13, hy - 4),
         (hx - facing * 10, hy - 15),
@@ -215,11 +203,6 @@ def render_referee_hd(
     elapsed: float,
     font_small: pygame.font.Font,
 ) -> None:
-    """
-    Draw the arena Referee in traditional Montenegrin attire (crnogorska nosnja:
-    crimson dzamadan vest with gold embroidery, white shirt, navy trousers,
-    gold sash, and traditional Montenegrin cap).
-    """
     outline = PALETTE["outline"]
     vest = PALETTE["ref_vest"]
     gold = PALETTE["ref_gold"]
@@ -235,13 +218,11 @@ def render_referee_hd(
 
     pygame.draw.ellipse(target, (18, 16, 20), (x - 30, y - 4, 60, 10))
 
-    # Tapered navy trousers & boots
     _draw_tapered_limb(target, (x - 8, hip_y), (x - 12, y - 4), 15, 10, trousers, (16, 34, 72))
     _draw_tapered_limb(target, (x + 8, hip_y), (x + 12, y - 4), 15, 10, trousers, (16, 34, 72))
     _draw_shoe(target, (x - 12, y - 4), -1)
     _draw_shoe(target, (x + 12, y - 4), 1)
 
-    # White shirt + Crimson Montenegrin Dzamadan vest + Gold embroidery + Sash
     torso = [(x - 17, sh_y), (x + 17, sh_y), (x + 14, hip_y + 4), (x - 14, hip_y + 4)]
     pygame.draw.polygon(target, outline, [(px - 2, py - 2) for px, py in torso])
     pygame.draw.polygon(target, outline, [(px + 2, py + 2) for px, py in torso])
@@ -252,7 +233,6 @@ def render_referee_hd(
     pygame.draw.rect(target, outline, (x - 16, hip_y - 6, 32, 11))
     pygame.draw.rect(target, gold, (x - 14, hip_y - 4, 28, 7))
 
-    # Head + Montenegrin Cap
     hx = x + gaze_dir * 2
     pygame.draw.circle(target, outline, (hx, head_y), 14)
     pygame.draw.circle(target, skin_sh, (hx, head_y), 12)
@@ -295,10 +275,6 @@ def render_referee_hd(
 def render_fighter_hd(
     target: pygame.Surface, f: Fighter, is_reflection: bool = False
 ) -> None:
-    """
-    Render a realistic, articulated 16-bit HD martial artist onto an offscreen
-    260x210 canvas with tapered limbs, gi folds, sculpted head, and motion arcs.
-    """
     box_w, box_h = 260, 210
     canvas = pygame.Surface((box_w, box_h), pygame.SRCALPHA)
     cx = box_w // 2
@@ -326,7 +302,6 @@ def render_fighter_hd(
         else:
             atk_phase = "RECOVER"
 
-    # Knockdown horizontal pose
     if f.state == "KNOCKDOWN":
         ky = foot_y - 16
         _draw_tapered_limb(
@@ -428,7 +403,6 @@ def render_fighter_hd(
         front_knee = (hip[0] + d * 48, hip[1] + 4)
         front_foot = (hip[0] + d * 96, hip[1] + 12)
 
-    # 1. Trailing headband ribbons
     wave = math.sin(f.anim_time * 14.0) * 5.0
     rib1 = (head[0] - d * 28, head[1] + 4 + wave)
     rib2 = (head[0] - d * 48, head[1] + 11 - wave)
@@ -439,12 +413,10 @@ def render_fighter_hd(
         canvas, belt, False, [(head[0] - d * 10, head[1] - 2), rib1, rib2], 4
     )
 
-    # 2. Tapered Back Leg (Thigh -> Calf -> Shoe)
     _draw_tapered_limb(canvas, hip, back_knee, 19, 15, suit, shade, hi, stripe)
     _draw_tapered_limb(canvas, back_knee, back_foot, 15, 11, suit, shade, hi, stripe)
     _draw_shoe(canvas, back_foot, -d if move_key == "BACK_KICK" else d, raised=back_raised)
 
-    # 3. Torso with 4-tone shading, gi folds & collar lapel
     torso_pts = [
         (shoulder[0] - d * 18, shoulder[1] - 4),
         (shoulder[0] + d * 20, shoulder[1] - 4),
@@ -472,7 +444,6 @@ def render_fighter_hd(
         (int(hip[0] + d * 11), int(hip[1])),
         4,
     )
-    # Gi folds & collar trim
     pygame.draw.line(
         canvas,
         shade,
@@ -487,7 +458,6 @@ def render_fighter_hd(
         (int(hip[0] + d * 2), int(hip[1] - 2)),
         3,
     )
-    # Waist belt + dual fluttering ends
     pygame.draw.rect(
         canvas,
         outline,
@@ -515,15 +485,12 @@ def render_fighter_hd(
         3,
     )
 
-    # 4. Tapered Front Leg (Thigh -> Calf -> Shoe)
     _draw_tapered_limb(canvas, hip, front_knee, 20, 16, suit, shade, hi, stripe)
     _draw_tapered_limb(canvas, front_knee, front_foot, 16, 12, suit, shade, hi, stripe)
     _draw_shoe(canvas, front_foot, d, raised=front_raised)
 
-    # 5. Sculpted Head, Hair, Headband & Facial Profile
     _draw_sculpted_head(canvas, head, d, belt)
 
-    # 6. Tapered Arms & Fists kinematics
     rear_elbow = (shoulder[0] - d * 10, shoulder[1] + 20)
     rear_hand = (shoulder[0] + d * 14, shoulder[1] + 10)
     lead_elbow = (shoulder[0] + d * 12, shoulder[1] + 22)
@@ -581,7 +548,6 @@ def render_fighter_hd(
     _draw_tapered_limb(canvas, lead_elbow, lead_hand, 12, 10, skin, skin_sh, PALETTE["skin_hi"])
     _draw_fist(canvas, lead_hand, d, 7)
 
-    # 7. Crisp arcade motion-blur crescent & shockwave ring during strike
     if atk_phase == "STRIKE":
         if move_key in ("JAB", "PALM", "LOW_PUNCH"):
             tip = (int(lead_hand[0]), int(lead_hand[1]))

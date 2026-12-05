@@ -1,8 +1,8 @@
 """
-Native 1280x720 HD 16-bit arcade renderer for KungFu Montenegro v0.6.0.
+Native 1280x720 HD 16-bit arcade renderer for KungFu Montenegro v0.7.0.
 Includes enriched Montenegrin scenery with mountain water reflections,
-animated Montenegrin Referee, belt rank indicator, IK+ Ball Deflection
-bonus round rendering, and [F1]/[F2] overlays.
+animated Montenegrin Referee, belt rank & outfit display, gamepad status,
+IK+ Ball Deflection bonus round rendering, and [F1]/[F2] overlays.
 """
 
 from __future__ import annotations
@@ -204,7 +204,6 @@ class ArcadeRenderer:
             ]
             pygame.draw.polygon(surf, (30, 20, 48), near_ridge)
 
-            # Sea gradient + inverted mountain reflection
             for wy in range(462, FLOOR_Y):
                 t = (wy - 462) / float(FLOOR_Y - 462)
                 sc = self._lerp_color((32, 54, 96), (18, 32, 64), t)
@@ -237,7 +236,6 @@ class ArcadeRenderer:
                 t = (wy - 458) / float(FLOOR_Y - 458)
                 lc = self._lerp_color((36, 98, 102), (22, 66, 74), t)
                 pygame.draw.line(surf, lc, (0, wy), (BASE_WIDTH, wy))
-            # Soft inverted island reflections in Skadar Lake
             refl = pygame.Surface((BASE_WIDTH, 132), pygame.SRCALPHA)
             pygame.draw.polygon(refl, (24, 58, 52, 95), [(240, 0), (380, 96), (530, 0)])
             pygame.draw.polygon(refl, (24, 58, 52, 95), [(710, 0), (855, 104), (1010, 0)])
@@ -263,7 +261,6 @@ class ArcadeRenderer:
                 t = (wy - 458) / float(FLOOR_Y - 458)
                 wc = self._lerp_color((20, 56, 72), (12, 36, 48), t)
                 pygame.draw.line(surf, wc, (0, wy), (BASE_WIDTH, wy))
-            # Inverted mountain peak reflection in Crno Jezero
             refl = pygame.Surface((BASE_WIDTH, 132), pygame.SRCALPHA)
             pygame.draw.polygon(refl, (16, 36, 54, 95), [(210, 0), (365, 112), (490, 0)])
             pygame.draw.polygon(refl, (16, 36, 54, 95), [(490, 0), (650, 122), (790, 0)])
@@ -291,7 +288,6 @@ class ArcadeRenderer:
                 pygame.draw.rect(surf, bcol, (bx, by, bw, bh))
                 pygame.draw.rect(surf, (52, 60, 94), (bx, by, bw, bh), 2)
                 pygame.draw.rect(surf, (38, 44, 72), (bx + 24, by - 14, bw - 48, 14))
-                # Ground-floor glass storefronts
                 pygame.draw.rect(surf, (34, 46, 74), (bx + 12, FLOOR_Y - 36, bw - 24, 32))
                 for wy in range(by + 22, FLOOR_Y - 48, 30):
                     for wx in range(bx + 18, bx + bw - 26, 34):
@@ -612,15 +608,15 @@ class ArcadeRenderer:
         lines = [
             "KUNGFU MONTENEGRO - CONTROLS & IK 8-WAY MOVE LIST (PAUSED)",
             "---------------------------------------------------------------------------",
-            "PLAYER 1 (Arrows):  Arrows Move/Jump  |  SPACE or Z = Fire  |  X = Kick",
-            "PLAYER 2 (WASD):    W/A/S/D Move      |  F = Fire           |  G = Kick",
-            "ACROBATICS:         Up + Forward = Front Somersault (Switch Sides)",
-            "                    Up + Back    = Backflip Retreat",
-            "IK 8-WAY FIRE:      Fire = Jab (0.5)   |  Fwd + Fire = Dragon Palm (1.0)",
-            "                    Up + Fwd + Fire = Rising Diagonal Punch (1.0, Knockdown)",
-            "                    Back + Fire = Reverse Back Kick (1.0, Hits Behind!)",
-            "KICKS & GUARD:      Kick = Side Kick | Fwd+Kick = Head Kick | Dn+Kick = Sweep",
-            "                    Neutral/Back = High Guard | Down = Low Guard | [F1] Resume",
+            "PLAYER 1 (Arrows/Pad1): Arrows/Stick Move | SPACE/Z/BtnA = Fire | X/BtnB = Kick",
+            "PLAYER 2 (WASD/Pad2):   W/A/S/D Move      | F/BtnA = Fire       | G/BtnB = Kick",
+            "ACROBATICS:             Up + Forward = Front Somersault (Switch Sides)",
+            "                        Up + Back    = Backflip Retreat",
+            "IK 8-WAY FIRE:          Fire = Jab (0.5)   |  Fwd + Fire = Dragon Palm (1.0)",
+            "                        Up + Fwd + Fire = Rising Diagonal Punch (1.0, Knockdown)",
+            "                        Back + Fire = Reverse Back Kick (1.0, Hits Behind!)",
+            "KICKS & GUARD:          Kick = Side Kick | Fwd+Kick = Head Kick | Dn+Kick = Sweep",
+            "                        Neutral/Back = High Guard | Down = Low Guard | [F1] Resume",
         ]
         for idx, line in enumerate(lines):
             color = PALETTE["text_gold"] if idx == 0 else PALETTE["text_light"]
@@ -639,6 +635,8 @@ class ArcadeRenderer:
         selected_idx: int,
         res_label: str,
         audio_label: str,
+        outfit_name: str = "DRAGON YELLOW",
+        pad_label: str = "NO PAD",
     ) -> None:
         self._draw_arena(p1, p2, elapsed)
         render_referee_hd(
@@ -654,40 +652,44 @@ class ArcadeRenderer:
         render_fighter_hd(self.canvas, p1, is_reflection=False)
         render_fighter_hd(self.canvas, p2, is_reflection=False)
 
-        panel = pygame.Surface((940, 512), pygame.SRCALPHA)
+        panel = pygame.Surface((960, 536), pygame.SRCALPHA)
         panel.fill((10, 12, 24, 224))
-        pygame.draw.rect(panel, PALETTE["hud_border"], (0, 0, 940, 512), 3)
+        pygame.draw.rect(panel, PALETTE["hud_border"], (0, 0, 960, 536), 3)
 
         title = self.font_title.render(GAME_TITLE, True, PALETTE["text_gold"])
         sub = self.font_small.render(
             f"{GAME_SUBTITLE}  v{VERSION}", True, PALETTE["text_light"]
         )
-        panel.blit(title, (470 - title.get_width() // 2, 16))
-        panel.blit(sub, (470 - sub.get_width() // 2, 74))
+        panel.blit(title, (480 - title.get_width() // 2, 16))
+        panel.blit(sub, (480 - sub.get_width() // 2, 74))
 
         for idx, item in enumerate(menu_items):
             is_sel = idx == selected_idx
             prefix = "> " if is_sel else "  "
             color = PALETTE["text_gold"] if is_sel else PALETTE["text_light"]
             lbl = self.font_med.render(prefix + item, True, color)
-            panel.blit(lbl, (130, 114 + idx * 38))
+            panel.blit(lbl, (130, 112 + idx * 37))
 
         stage_line = f"< ARENA: {self.current_stage['name']} >"
         st_lbl = self.font_small.render(stage_line, True, (125, 225, 255))
-        panel.blit(st_lbl, (470 - st_lbl.get_width() // 2, 366))
+        panel.blit(st_lbl, (480 - st_lbl.get_width() // 2, 356))
 
-        ctrl_hint = "P1: ARROWS + SPACE/Z (Fire) + X (Kick)   |   P2: WASD + F/G   |   [F1] MOVES"
+        outfit_line = f"[C] P1 OUTFIT: {outfit_name}   |   GAMEPAD: {pad_label}"
+        out_lbl = self.font_small.render(outfit_line, True, (145, 245, 175))
+        panel.blit(out_lbl, (480 - out_lbl.get_width() // 2, 394))
+
+        ctrl_hint = "P1: ARROWS/PAD + SPACE/Z (Fire) + X (Kick)  |  P2: WASD + F/G  |  [F1] MOVES"
         ch_lbl = self.font_small.render(ctrl_hint, True, PALETTE["text_gold"])
-        panel.blit(ch_lbl, (470 - ch_lbl.get_width() // 2, 410))
+        panel.blit(ch_lbl, (480 - ch_lbl.get_width() // 2, 434))
 
         foot = self.font_small.render(
-            f"[UP/DN] Mode   [LT/RT] Arena   [ENTER] Start   [R] {res_label}   [M] {audio_label}",
+            f"[UP/DN] Mode  [LT/RT] Arena  [ENTER] Start  [R] {res_label}  [M] {audio_label}",
             True,
             PALETTE["text_dim"],
         )
-        panel.blit(foot, (470 - foot.get_width() // 2, 456))
+        panel.blit(foot, (480 - foot.get_width() // 2, 476))
 
-        self.canvas.blit(panel, (BASE_WIDTH // 2 - 470, 72))
+        self.canvas.blit(panel, (BASE_WIDTH // 2 - 480, 62))
         self._blit_scaled(target)
 
     def _blit_scaled(self, target: pygame.Surface) -> None:

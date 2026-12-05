@@ -1,12 +1,13 @@
 """
-Unit and integration tests for KungFu Montenegro v0.6.0 combat mechanics,
-HD hitboxes, diagonal rising punch, buffered somersault side-switching,
-Montenegrin referee state, belt progression, and IK+ ball deflection bonus round.
+Unit and integration tests for KungFu Montenegro v0.7.0 combat mechanics,
+simultaneous strike clash, outfit cycling, gamepad polling, Montenegrin
+referee state, belt progression, and IK+ ball deflection bonus round.
 """
 
 from bonus import BonusBallChallenge, IncomingBall
-from config import FLOOR_Y, MOVES, PALETTE, POINTS_TO_WIN, STAGES
+from config import FIGHTER_OUTFITS, FLOOR_Y, MOVES, PALETTE, POINTS_TO_WIN, STAGES
 from fighter import Fighter
+from gamepad import GamepadManager
 from main import KungFuMontenegroGame
 
 
@@ -39,7 +40,6 @@ def test_full_point_palm_strike_lands_scores_and_triggers_referee() -> None:
     game.start_match(1)
     game.p1.x = 600.0
     game.p2.x = 676.0
-    # Defender advancing (not in neutral/retreat guard) so strike lands cleanly
     game.p2.state = "WALK"
     game.p2.vx = -50.0
 
@@ -50,6 +50,41 @@ def test_full_point_palm_strike_lands_scores_and_triggers_referee() -> None:
     assert game.p1.score == 1.0
     assert game.state == "POINT_PAUSE"
     assert game.renderer.ref_state == "FULL_POINT"
+
+
+def test_simultaneous_strike_clash_deflects_without_points() -> None:
+    game = KungFuMontenegroGame(headless=True)
+    game.start_match(4)  # 2P local duel
+    game.p1.x = 600.0
+    game.p2.x = 675.0
+
+    assert game.p1.start_attack("JAB")
+    assert game.p2.start_attack("JAB")
+    dt = MOVES["JAB"]["startup"] + 0.01
+    game.p1.update(dt, game.p2)
+    game.p2.update(dt, game.p1)
+    game.resolve_combat()
+
+    assert game.p1.score == 0.0
+    assert game.p2.score == 0.0
+    assert game.p1.state == "BLOCK"
+    assert game.p2.state == "BLOCK"
+    assert game.renderer.banner_text == "CLASH!"
+
+
+def test_outfit_cycling_updates_fighter_colors() -> None:
+    game = KungFuMontenegroGame(headless=True)
+    initial_suit = game.p1.suit_color
+    game.cycle_p1_outfit()
+    assert game.outfit_index == 1
+    assert game.p1.suit_color == FIGHTER_OUTFITS[1]["suit"]
+    assert game.p1.suit_color != initial_suit
+
+
+def test_gamepad_manager_safe_when_no_controllers() -> None:
+    gm = GamepadManager()
+    ctrl = gm.read_player_controls(0)
+    assert all(v is False for v in ctrl.values())
 
 
 def test_diagonal_rising_punch_triggers_on_up_forward_fire() -> None:
@@ -118,7 +153,6 @@ def test_montenegro_tour_triggers_bonus_and_promotes_belt() -> None:
     game.p1.score = POINTS_TO_WIN - 1.0
     game.p1.x = 600.0
     game.p2.x = 680.0
-    # Defender advancing (not guarding) so winning strike lands
     game.p2.state = "WALK"
     game.p2.vx = -50.0
 

@@ -1,12 +1,12 @@
 """
-Configuration, constants, palettes, Montenegrin stages, belt progression,
-and IK-style move definitions for KungFu Montenegro (kungfu-me) v0.6.0.
+Configuration, constants, palettes, fighter outfits, Montenegrin stages,
+belt progression, and IK-style move definitions for KungFu Montenegro v0.7.0.
 """
 
 REPO_NAME = "kungfu-me"
 GAME_TITLE = "KUNGFU MONTENEGRO"
 GAME_SUBTITLE = "16-BIT HD ARCADE MARTIAL ARTS DUEL"
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 
 # Native 1280x720 16:9 HD arcade resolution
 BASE_WIDTH = 1280
@@ -40,6 +40,42 @@ BONUS_ROUND_SECONDS = 25.0
 
 # Audio modes
 AUDIO_MODES = ["SFX + MUSIC", "SFX ONLY", "MUTED"]
+
+# Selectable Fighter Outfits (Gi / Jumpsuit styles)
+FIGHTER_OUTFITS = [
+    {
+        "name": "DRAGON YELLOW",
+        "suit": (244, 200, 24),
+        "shade": (172, 126, 10),
+        "highlight": (255, 240, 132),
+        "stripe": (20, 20, 26),
+        "belt": (20, 20, 26),
+    },
+    {
+        "name": "CLASSIC WHITE GI",
+        "suit": (236, 240, 248),
+        "shade": (160, 170, 194),
+        "highlight": (255, 255, 255),
+        "stripe": (204, 34, 44),
+        "belt": (204, 34, 44),
+    },
+    {
+        "name": "ADRIATIC BLUE GI",
+        "suit": (42, 98, 184),
+        "shade": (24, 58, 122),
+        "highlight": (96, 158, 242),
+        "stripe": (244, 200, 24),
+        "belt": (244, 200, 24),
+    },
+    {
+        "name": "SHADOW BLACK",
+        "suit": (42, 44, 54),
+        "shade": (22, 24, 30),
+        "highlight": (86, 92, 112),
+        "stripe": (214, 44, 52),
+        "belt": (214, 44, 52),
+    },
+]
 
 # Belt progression colors for Tour mode
 BELT_RANKS = [
@@ -134,12 +170,12 @@ PALETTE = {
     "text_light": (244, 242, 235),
     "text_gold": (255, 212, 71),
     "text_dim": (160, 168, 190),
-    "p1_suit": (244, 200, 24),      # Iconic yellow jumpsuit
+    "p1_suit": (244, 200, 24),
     "p1_shade": (172, 126, 10),
     "p1_highlight": (255, 240, 132),
     "p1_stripe": (20, 20, 26),
     "p1_belt": (20, 20, 26),
-    "p2_suit": (236, 240, 248),     # Crisp white/red gi
+    "p2_suit": (236, 240, 248),
     "p2_shade": (160, 170, 194),
     "p2_highlight": (255, 255, 255),
     "p2_stripe": (204, 34, 44),
@@ -149,7 +185,6 @@ PALETTE = {
     "skin_hi": (252, 216, 180),
     "hair": (24, 20, 22),
     "outline": (14, 12, 18),
-    # Traditional Montenegrin folk-costume colors for Referee
     "ref_vest": (188, 28, 36),
     "ref_gold": (238, 194, 58),
     "ref_shirt": (242, 242, 238),

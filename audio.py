@@ -1,8 +1,8 @@
 """
-Enhanced 16-bit arcade synthesizer using NumPy and pygame.mixer (v0.6.0).
-Synthesizes rich FM bronze gong, dual-formant kiai shouts, layered sub-bass +
-foley impact punches/kicks, wooden blocks, and a 7/8 Balkan-pentatonic bass +
-plucked lead groove loop in memory.
+Enhanced 16-bit arcade synthesizer using NumPy and pygame.mixer (v0.7.0).
+Synthesizes rich FM bronze gong, dual-formant kiai shouts, metallic strike clash,
+layered sub-bass + foley impact punches/kicks, wooden blocks, and a 7/8
+Balkan-pentatonic bass + plucked lead groove loop in memory.
 """
 
 from __future__ import annotations
@@ -99,7 +99,7 @@ class RetroSoundEngine:
     def _build_bank(self) -> None:
         rng = np.random.default_rng(42)
 
-        # 1. Air Whoosh (band-shaped noise sweep)
+        # 1. Air Whoosh
         t = np.linspace(0, 0.15, int(SAMPLE_RATE * 0.15), False)
         noise = rng.uniform(-1.0, 1.0, len(t))
         env = np.sin(np.pi * (t / 0.15)) ** 1.3
@@ -107,7 +107,7 @@ class RetroSoundEngine:
         whoosh = np.convolve(noise, kernel, mode="same") * env * 0.58
         self.sounds["whoosh"] = _to_sound(whoosh)
 
-        # 2. Light Hit (crisp leather snap + mid thump)
+        # 2. Light Hit
         t = np.linspace(0, 0.17, int(SAMPLE_RATE * 0.17), False)
         freq = 175.0 * np.exp(-t * 18.0) + 52.0
         phase = 2 * np.pi * np.cumsum(freq) / SAMPLE_RATE
@@ -115,7 +115,7 @@ class RetroSoundEngine:
         snap = rng.uniform(-1.0, 1.0, len(t)) * np.exp(-t * 45.0) * 0.62
         self.sounds["hit_light"] = _to_sound((body * 0.8 + snap) * 0.88)
 
-        # 3. Heavy Hit (cinematic martial-arts sub punch + transient smack)
+        # 3. Heavy Hit
         t = np.linspace(0, 0.28, int(SAMPLE_RATE * 0.28), False)
         freq = 148.0 * np.exp(-t * 12.5) + 34.0
         phase = 2 * np.pi * np.cumsum(freq) / SAMPLE_RATE
@@ -123,7 +123,7 @@ class RetroSoundEngine:
         crunch = rng.uniform(-1.0, 1.0, len(t)) * np.exp(-t * 26.0) * 0.72
         self.sounds["hit_heavy"] = _to_sound((sub * 0.88 + crunch) * 0.92)
 
-        # 4. Block / Parry (resonant forearm / woodblock clack)
+        # 4. Block / Parry
         t = np.linspace(0, 0.12, int(SAMPLE_RATE * 0.12), False)
         clack = (
             np.sin(2 * np.pi * 540 * t) * 0.52
@@ -132,7 +132,16 @@ class RetroSoundEngine:
         ) * np.exp(-t * 34.0)
         self.sounds["block"] = _to_sound(clack * 0.78)
 
-        # 5. Kiai ("WATAA!" dual-formant vocal shout)
+        # 5. Simultaneous Strike Clash (high-energy metallic ring)
+        t = np.linspace(0, 0.22, int(SAMPLE_RATE * 0.22), False)
+        clash = (
+            np.sin(2 * np.pi * 780 * t) * 0.45
+            + np.sin(2 * np.pi * 1175 * t) * 0.40
+            + np.sin(2 * np.pi * 1640 * t) * 0.30
+        ) * np.exp(-t * 18.0)
+        self.sounds["clash"] = _to_sound(clash * 0.85)
+
+        # 6. Kiai ("WATAA!" dual-formant vocal shout)
         t = np.linspace(0, 0.25, int(SAMPLE_RATE * 0.25), False)
         pitch = 320.0 + 105.0 * np.sin(np.pi * (t / 0.25)) - 75.0 * (t / 0.25)
         phase = 2 * np.pi * np.cumsum(pitch) / SAMPLE_RATE
@@ -143,7 +152,7 @@ class RetroSoundEngine:
         env = np.sin(np.pi * (t / 0.25)) ** 0.65
         self.sounds["kiai"] = _to_sound(vocal * env * 0.64)
 
-        # 6. Bronze Temple Gong (rich multi-partial FM shimmer)
+        # 7. Bronze Temple Gong
         t = np.linspace(0, 1.45, int(SAMPLE_RATE * 1.45), False)
         carrier = 110.0
         mod1 = np.sin(2 * np.pi * 165.0 * t) * 2.5 * np.exp(-t * 2.4)
@@ -155,7 +164,7 @@ class RetroSoundEngine:
         )
         self.sounds["gong"] = _to_sound(gong * 0.88)
 
-        # 7. Point / Victory Fanfare (Phrygian dominant arpeggio)
+        # 8. Point / Victory Fanfare
         notes = [293.66, 311.13, 369.99, 440.0, 587.33]
         segments = []
         for idx, f in enumerate(notes):
@@ -167,12 +176,12 @@ class RetroSoundEngine:
             segments.append((sq + tri) * env)
         self.sounds["point"] = _to_sound(np.concatenate(segments) * 0.78)
 
-        # 8. Menu select blip
+        # 9. Menu select blip
         t = np.linspace(0, 0.06, int(SAMPLE_RATE * 0.06), False)
         blip = np.sign(np.sin(2 * np.pi * 660 * t)) * np.exp(-t * 28.0) * 0.45
         self.sounds["menu"] = _to_sound(blip)
 
-        # 9. Background 7/8 Montenegrin-KungFu Groove Loop (Bass + Plucked Lead + Tapan Drum)
+        # 10. Background 7/8 Montenegrin-KungFu Groove Loop
         beat_dur = 0.165
         bass_pattern = [
             146.83, 0, 146.83, 155.56, 185.00, 155.56, 146.83,
@@ -199,7 +208,6 @@ class RetroSoundEngine:
 
             bar_pos = step % 7
             if bar_pos == 0:
-                # Deep tapan bass drum accent
                 drum = np.sin(2 * np.pi * 78.0 * np.exp(-ts * 14.0) * ts) * np.exp(-ts * 22.0) * 0.32
             elif bar_pos in (3, 5):
                 drum = rng.uniform(-1.0, 1.0, len(ts)) * np.exp(-ts * 56.0) * 0.16

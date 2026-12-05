@@ -91,8 +91,8 @@ def _generate_conceptual_combat_diagram() -> None:
     rules = [
         "HIGH / MID GUARD: Neutral IDLE or Walking Back blocks front strikes.",
         "LOW GUARD:        Holding DOWN (Crouch) blocks Low Sweeps & Low Punches.",
+        "STRIKE CLASH:     Simultaneous active hitboxes parry with zero points!",
         "SIDE SWITCH:      Front Somersault lands behind opponent -> unblockable!",
-        "HIT-STOP & SHAKE: 35-55 ms freeze frame + screen shake on clean impact.",
         "REFEREE CALLS:    0.5 pt (Half Point) vs 1.0 pt (Full Point + Reset).",
     ]
     for idx, rule in enumerate(rules):
@@ -203,24 +203,25 @@ def main() -> None:
     font_s = pygame.font.SysFont("monospace", 13)
 
     title = font_h.render(
-        "KUNGFU MONTENEGRO (kungfu-me) v0.6.0 - ARCHITECTURE", True, (255, 212, 71)
+        "KUNGFU MONTENEGRO (kungfu-me) v0.7.0 - ARCHITECTURE", True, (255, 212, 71)
     )
     arch.blit(title, (560 - title.get_width() // 2, 20))
 
     boxes = [
-        (430, 72, 260, 74, "main.py", "Tour, Bonus & Match Loop", "Belt Ranks & State FSM"),
-        (60, 205, 230, 88, "config.py", "1280x720 HD & IK Moves", "4 MNE Stages, Belts"),
-        (335, 205, 230, 88, "fighter.py", "IK Combat & 75ms Buffer", "Flips, Diag Punch, Guard"),
-        (610, 205, 230, 88, "bonus.py", "IK+ Ball Deflect Mode", "High/Low Guard Reflexes"),
-        (885, 205, 195, 88, "audio.py", "FM + Plucked Synth", "Gong, Kiai, 7/8 Groove"),
-        (250, 345, 270, 84, "sprites.py", "Tapered 4-Tone Sprites", "Fighters + MNE Referee"),
-        (600, 345, 270, 84, "renderer.py", "1280x720 MNE Arenas", "Water Reflections & HUD"),
+        (430, 72, 260, 74, "main.py", "Tour, Clash & Match Loop", "Outfits, Belts & State FSM"),
+        (45, 205, 225, 88, "config.py", "1280x720 HD & IK Moves", "4 MNE Stages, 4 Outfits"),
+        (315, 205, 225, 88, "fighter.py", "IK Combat & 75ms Buffer", "Flips, Diag Punch, Guard"),
+        (585, 205, 225, 88, "bonus.py", "IK+ Ball Deflect Mode", "High/Low Guard Reflexes"),
+        (855, 205, 225, 88, "gamepad.py", "USB/BT Joystick Driver", "Hot-Plug 1P/2P Pads"),
+        (170, 345, 240, 84, "sprites.py", "Tapered 4-Tone Sprites", "Fighters + MNE Referee"),
+        (445, 345, 240, 84, "renderer.py", "1280x720 MNE Arenas", "Water Reflections & HUD"),
+        (720, 345, 240, 84, "audio.py", "FM + Plucked Synth", "Gong, Clash, 7/8 Groove"),
     ]
 
-    for target_x in (175, 450, 725, 982):
+    for target_x in (157, 427, 697, 967):
         pygame.draw.line(arch, (120, 140, 180), (560, 146), (target_x, 205), 2)
-    pygame.draw.line(arch, (120, 140, 180), (560, 146), (385, 345), 2)
-    pygame.draw.line(arch, (120, 140, 180), (560, 146), (735, 345), 2)
+    for target_x in (290, 565, 840):
+        pygame.draw.line(arch, (120, 140, 180), (560, 146), (target_x, 345), 2)
 
     for bx, by, bw, bh, mod, sub1, sub2 in boxes:
         pygame.draw.rect(arch, (28, 34, 58), (bx, by, bw, bh), border_radius=6)
@@ -231,7 +232,7 @@ def main() -> None:
 
     pygame.image.save(arch, "docs/architecture_diagram.png")
     pygame.quit()
-    print("Generated v0.6.0 docs assets and icon in docs/.")
+    print("Generated v0.7.0 docs assets and icon in docs/.")
 
 
 if __name__ == "__main__":

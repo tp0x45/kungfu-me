@@ -1,7 +1,8 @@
 """
-Main entry point and state machine for KungFu Montenegro (kungfu-me) v0.6.0.
-Features Montenegrin Referee, IK+ Ball Deflection Bonus Round, dynamic Tour belt
-progression, tapered 4-tone HD fighters, and native 1280x720 visuals.
+Main entry point and state machine for KungFu Montenegro (kungfu-me) v0.7.0.
+Features USB/Bluetooth Gamepad support, simultaneous Strike Clash parries,
+selectable fighter outfits ([C]), Montenegrin Referee, IK+ Ball Deflection
+Bonus Round, dynamic Tour belt progression, and native 1280x720 HD visuals.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from config import (
     BASE_WIDTH,
     BELT_RANKS,
     DIFFICULTY_LEVELS,
+    FIGHTER_OUTFITS,
     FPS,
     GAME_TITLE,
     MOVES,
@@ -26,6 +28,7 @@ from config import (
     WINDOW_RESOLUTIONS,
 )
 from fighter import Fighter
+from gamepad import GamepadManager
 from renderer import ArcadeRenderer
 
 
@@ -46,6 +49,7 @@ class KungFuMontenegroGame:
         self.clock = pygame.time.Clock()
 
         self.sound = RetroSoundEngine(enabled=not headless)
+        self.gamepads = GamepadManager()
         self.renderer = ArcadeRenderer()
         self.bonus = BonusBallChallenge()
 
@@ -55,25 +59,27 @@ class KungFuMontenegroGame:
             "1P SINGLE DUEL - WHITE BELT",
             "1P SINGLE DUEL - BROWN BELT",
             "1P SINGLE DUEL - BLACK BELT",
-            "2P LOCAL DUEL (ARROWS vs WASD)",
+            "2P LOCAL DUEL (ARROWS / PAD vs WASD)",
             "BONUS ROUND: IK+ BALL DEFLECT",
         ]
         self.menu_index = 0
+        self.outfit_index = 0
         self.mode_label = "1P TOUR"
         self.is_tour_mode = False
         self.tour_step = 0
         self.pending_bonus_after_pause = False
         self.p1_belt_name = ""
 
+        outfit0 = FIGHTER_OUTFITS[0]
         self.p1 = Fighter(
             name="LEE (P1)",
             x=BASE_WIDTH * 0.34,
             facing=1,
-            suit_color=PALETTE["p1_suit"],
-            shade_color=PALETTE["p1_shade"],
-            highlight_color=PALETTE["p1_highlight"],
-            stripe_color=PALETTE["p1_stripe"],
-            belt_color=PALETTE["p1_belt"],
+            suit_color=outfit0["suit"],
+            shade_color=outfit0["shade"],
+            highlight_color=outfit0["highlight"],
+            stripe_color=outfit0["stripe"],
+            belt_color=outfit0["belt"],
             is_ai=False,
         )
         self.p2 = Fighter(
@@ -100,6 +106,16 @@ class KungFuMontenegroGame:
     def cycle_resolution(self) -> None:
         self.res_index = (self.res_index + 1) % len(WINDOW_RESOLUTIONS)
         self.screen = pygame.display.set_mode(WINDOW_RESOLUTIONS[self.res_index])
+        self.sound.play("menu")
+
+    def cycle_p1_outfit(self) -> None:
+        self.outfit_index = (self.outfit_index + 1) % len(FIGHTER_OUTFITS)
+        o = FIGHTER_OUTFITS[self.outfit_index]
+        self.p1.suit_color = o["suit"]
+        self.p1.shade_color = o["shade"]
+        self.p1.highlight_color = o["highlight"]
+        self.p1.stripe_color = o["stripe"]
+        self.p1.belt_color = o["belt"]
         self.sound.play("menu")
 
     def _apply_tour_belt(self, step: int) -> None:
@@ -147,6 +163,7 @@ class KungFuMontenegroGame:
     def start_match(self, option_idx: int) -> None:
         self.show_help = False
         self.pending_bonus_after_pause = False
+        o = FIGHTER_OUTFITS[self.outfit_index]
         if option_idx == 0:
             self.is_tour_mode = True
             self.tour_step = 0
@@ -156,13 +173,13 @@ class KungFuMontenegroGame:
 
         if option_idx == 5:
             self.p1_belt_name = ""
-            self.p1.belt_color = PALETTE["p1_belt"]
+            self.p1.belt_color = o["belt"]
             self.start_bonus_round(from_tour=False)
             return
 
         self.is_tour_mode = False
         self.p1_belt_name = ""
-        self.p1.belt_color = PALETTE["p1_belt"]
+        self.p1.belt_color = o["belt"]
         self.p1.reset_match()
         self.p2.reset_match()
 
@@ -189,7 +206,7 @@ class KungFuMontenegroGame:
         self.sound.start_music()
 
     def _read_p1_controls(self, keys: pygame.key.ScancodeWrapper) -> dict[str, bool]:
-        return {
+        kb = {
             "left": keys[pygame.K_LEFT],
             "right": keys[pygame.K_RIGHT],
             "up": keys[pygame.K_UP],
@@ -197,9 +214,11 @@ class KungFuMontenegroGame:
             "punch": keys[pygame.K_SPACE] or keys[pygame.K_z],
             "kick": keys[pygame.K_x],
         }
+        pad = self.gamepads.read_player_controls(0)
+        return {k: kb[k] or pad[k] for k in kb}
 
     def _read_p2_controls(self, keys: pygame.key.ScancodeWrapper) -> dict[str, bool]:
-        return {
+        kb = {
             "left": keys[pygame.K_a],
             "right": keys[pygame.K_d],
             "up": keys[pygame.K_w],
@@ -207,6 +226,8 @@ class KungFuMontenegroGame:
             "punch": keys[pygame.K_f],
             "kick": keys[pygame.K_g],
         }
+        pad = self.gamepads.read_player_controls(1)
+        return {k: kb[k] or pad[k] for k in kb}
 
     def _handle_match_winner(self, p1_won: bool) -> None:
         if p1_won:
@@ -256,6 +277,33 @@ class KungFuMontenegroGame:
         self.sound.play("gong")
 
     def resolve_combat(self) -> None:
+        """
+        Check simultaneous strike clash first, then active hitboxes vs hurtboxes.
+        """
+        hb1 = self.p1.get_active_hitbox()
+        hb2 = self.p2.get_active_hitbox()
+
+        # Simultaneous Strike Clash!
+        if hb1 and hb2 and hb1.colliderect(hb2):
+            self.p1.move_has_hit = True
+            self.p2.move_has_hit = True
+            self.p1.state = "BLOCK"
+            self.p2.state = "BLOCK"
+            self.p1.state_timer = 0.20
+            self.p2.state_timer = 0.20
+            self.p1.vx = -self.p1.facing * 180.0
+            self.p2.vx = -self.p2.facing * 180.0
+
+            clash_x = (self.p1.x + self.p2.x) * 0.5
+            clash_y = min(self.p1.y, self.p2.y) - 102
+            self.sound.play("clash")
+            self.renderer.spawn_hit_sparks(clash_x, clash_y, 1, blocked=False)
+            self.renderer.spawn_hit_sparks(clash_x, clash_y, -1, blocked=False)
+            self.renderer.trigger_shake(duration=0.14, intensity=6.5)
+            self.renderer.show_banner("CLASH!", "SIMULTANEOUS PARRY", 0.7)
+            self.hitstop_timer = 0.045
+            return
+
         for attacker, defender in ((self.p1, self.p2), (self.p2, self.p1)):
             hitbox = attacker.get_active_hitbox()
             if hitbox and hitbox.colliderect(defender.get_hurtbox()):
@@ -405,6 +453,11 @@ class KungFuMontenegroGame:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
+            elif event.type in (pygame.JOYDEVICEADDED, pygame.JOYDEVICEREMOVED):
+                self.gamepads.refresh()
+            elif event.type == pygame.JOYBUTTONDOWN and self.state == "MENU":
+                if event.button in (0, 7):
+                    self.start_match(self.menu_index)
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_m:
                     self.sound.cycle_mode()
@@ -418,7 +471,9 @@ class KungFuMontenegroGame:
                 elif event.key == pygame.K_F2 and self.state != "MENU":
                     self.show_hitboxes = not self.show_hitboxes
                 elif self.state == "MENU":
-                    if event.key in (pygame.K_UP, pygame.K_w):
+                    if event.key == pygame.K_c:
+                        self.cycle_p1_outfit()
+                    elif event.key in (pygame.K_UP, pygame.K_w):
                         self.menu_index = (self.menu_index - 1) % len(self.menu_options)
                         self.sound.play("menu")
                     elif event.key in (pygame.K_DOWN, pygame.K_s):
@@ -450,6 +505,7 @@ class KungFuMontenegroGame:
 
             res = WINDOW_RESOLUTIONS[self.res_index]
             res_label = f"{res[0]}x{res[1]}"
+            outfit_name = FIGHTER_OUTFITS[self.outfit_index]["name"]
             if self.state == "MENU":
                 self.renderer.render_menu(
                     self.screen,
@@ -460,6 +516,8 @@ class KungFuMontenegroGame:
                     self.menu_index,
                     res_label,
                     self.sound.mode_label,
+                    outfit_name=outfit_name,
+                    pad_label=self.gamepads.status_label,
                 )
             elif self.state == "BONUS":
                 self.renderer.render_bonus(

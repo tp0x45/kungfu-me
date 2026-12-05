@@ -1,6 +1,6 @@
-# KungFu Montenegro (`kungfu-me`) — v0.6.0
+# KungFu Montenegro (`kungfu-me`) — v0.7.0
 
-**KungFu Montenegro** is a native **1280×720 HD** 16-bit arcade martial-arts duel game built in Python and Pygame. Inspired by the classic C64/Amiga *International Karate+* 8-way + Fire control system and *Bruce Lee* street-fighting acrobatics, it features tapered 4-tone cel-shaded fighters, an animated Referee in traditional Montenegrin folk costume, *IK+* ball-deflection bonus rounds, belt progression, FM + Karplus-Strong NumPy audio, and four iconic Montenegrin arenas.
+**KungFu Montenegro** is a native **1280×720 HD** 16-bit arcade martial-arts duel game built in Python and Pygame. Inspired by the classic C64/Amiga *International Karate+* 8-way + Fire control system and *Bruce Lee* street-fighting acrobatics, it features tapered 4-tone cel-shaded fighters, selectable martial-arts outfits, simultaneous strike clashes, USB/Bluetooth gamepad support, an animated Referee in traditional Montenegrin folk costume, *IK+* ball-deflection bonus rounds, belt progression, FM + Karplus-Strong NumPy audio, and four iconic Montenegrin arenas.
 
 ![Jadran Coast Stage](docs/stage_1_jadran.png)
 
@@ -26,13 +26,14 @@
 
 | File / Script | Responsibility |
 | :--- | :--- |
-| `main.py` | Game loop, Montenegro Tour ladder, dynamic belt rank promotion, bonus transitions, and input polling. |
-| `config.py` | Native `1280x720` HD constants, four Montenegrin stage definitions (`STAGES`), `BELT_RANKS`, and `MOVES`. |
+| `main.py` | Game loop, Montenegro Tour ladder, simultaneous strike clash resolution, belt rank promotion, and input polling. |
+| `config.py` | Native `1280x720` HD constants, four Montenegrin stage definitions (`STAGES`), `FIGHTER_OUTFITS`, `BELT_RANKS`, and `MOVES`. |
 | `fighter.py` | Fighter FSM, 75 ms diagonal input buffer, somersault physics, side-switching, and belt-scaled AI. |
+| `gamepad.py` | Hot-plug USB/Bluetooth `pygame.joystick` driver for Player 1 and Player 2. |
 | `bonus.py` | *IK+*-inspired `BonusBallChallenge` high/low ball deflection mini-game. |
 | `sprites.py` | Tapered 4-tone cel-shaded HD martial artist renderer with sculpted facial profile and Montenegrin folk-costume Referee. |
 | `renderer.py` | Native `1280x720` renderer, parallax Montenegrin backdrops, mountain water reflections, `[F1]` guide, and `[F2]` hitboxes. |
-| `audio.py` | Procedural NumPy FM + Karplus-Strong synthesizer with 3-state `[M]` audio toggle (`SFX + MUSIC`, `SFX ONLY`, `MUTED`). |
+| `audio.py` | Procedural NumPy FM + Karplus-Strong synthesizer with metallic strike clash and 3-state `[M]` audio toggle. |
 | `build.sh` | Runs `pytest`, regenerates `docs/` assets and icon, and builds standalone binary `dist/kungfu-me` via `PyInstaller`. |
 | `install_desktop.sh` | Installs `kungfu-me` to `~/.local/bin/`, copies the `256x256` icon, and registers a Linux desktop menu launcher. |
 
@@ -43,14 +44,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Run automated test suite (9 tests)
+# Run automated test suite (12 tests)
 pytest -v
-
-# Regenerate 1280x720 HD screenshots, icon, and diagrams in docs/
-python generate_docs_assets.py
-
-# Launch KungFu Montenegro from source
-python main.py
 
 # Build standalone binary & install Linux Mint desktop launcher
 chmod +x build.sh install_desktop.sh
