@@ -1,0 +1,395 @@
+"""
+Main entry point and state machine for KungFu Montenegro (kungfu-me).
+Player 1 uses Arrow keys + Space/Z (Fire) & X (Kick).
+Player 2 uses WASD + F (Fire) & G (Kick).
+"""
+
+from __future__ import annotations
+
+import sys
+import pygame
+
+from audio import RetroSoundEngine
+from config import (
+    BASE_WIDTH,
+    DIFFICULTY_LEVELS,
+    FPS,
+    GAME_TITLE,
+    MOVES,
+    PALETTE,
+    POINTS_TO_WIN,
+    ROUND_TIME_SECONDS,
+    STAGES,
+    TOUR_LADDER,
+    WINDOW_RESOLUTIONS,
+)
+from fighter import Fighter
+from renderer import ArcadeRenderer
+
+
+class KungFuMontenegroGame:
+    """Coordinates Menu, Montenegro Tour, Single Duel, Combat, and Victory states."""
+
+    def __init__(self, headless: bool = False) -> None:
+        if headless:
+            import os
+
+            os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+            os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+
+        pygame.init()
+        self.res_index = 1
+        self.screen = pygame.display.set_mode(WINDOW_RESOLUTIONS[self.res_index])
+        pygame.display.set_caption(GAME_TITLE)
+        self.clock = pygame.time.Clock()
+
+        self.sound = RetroSoundEngine(enabled=not headless)
+        self.renderer = ArcadeRenderer()
+
+        self.state = "MENU"
+        self.menu_options = [
+            "1P MONTENEGRO TOUR (4 STAGES)",
+            "1P SINGLE DUEL - WHITE BELT",
+            "1P SINGLE DUEL - BROWN BELT",
+            "1P SINGLE DUEL - BLACK BELT",
+            "2P LOCAL DUEL (ARROWS vs WASD)",
+        ]
+        self.menu_index = 0
+        self.mode_label = "1P TOUR"
+        self.is_tour_mode = False
+        self.tour_step = 0
+
+        self.p1 = Fighter(
+            name="LEE (P1)",
+            x=BASE_WIDTH * 0.32,
+            facing=1,
+            suit_color=PALETTE["p1_suit"],
+            shade_color=PALETTE["p1_shade"],
+            stripe_color=PALETTE["p1_stripe"],
+            belt_color=PALETTE["p1_belt"],
+            is_ai=False,
+        )
+        self.p2 = Fighter(
+            name="BOJAN (BAR)",
+            x=BASE_WIDTH * 0.68,
+            facing=-1,
+            suit_color=PALETTE["p2_suit"],
+            shade_color=PALETTE["p2_shade"],
+            stripe_color=PALETTE["p2_stripe"],
+            belt_color=PALETTE["p2_belt"],
+            is_ai=True,
+            difficulty="WHITE BELT",
+        )
+
+        self.round_timer = ROUND_TIME_SECONDS
+        self.pause_timer = 0.0
+        self.hitstop_timer = 0.0
+        self.elapsed = 0.0
+        self.show_help = False
+        self.running = True
+
+    def cycle_resolution(self) -> None:
+        self.res_index = (self.res_index + 1) % len(WINDOW_RESOLUTIONS)
+        self.screen = pygame.display.set_mode(WINDOW_RESOLUTIONS[self.res_index])
+        self.sound.play("menu")
+
+    def _configure_tour_stage(self, step: int) -> None:
+        entry = TOUR_LADDER[step]
+        self.renderer.set_stage(entry["stage_idx"])
+        self.p1.reset_match()
+        self.p2.reset_match()
+        self.p2.is_ai = True
+        self.p2.difficulty = entry["belt"]
+        self.p2.name = entry["cpu_name"]
+        self.mode_label = f"TOUR {step + 1}/{len(TOUR_LADDER)}"
+        self.round_timer = ROUND_TIME_SECONDS
+        self.state = "FIGHT"
+        stage_name = STAGES[entry["stage_idx"]]["short_name"]
+        self.renderer.show_banner(
+            f"STAGE {step + 1}: {stage_name}",
+            f"VS {entry['cpu_name']} ({entry['belt']})",
+            1.5,
+        )
+        self.sound.play("gong")
+
+    def start_match(self, option_idx: int) -> None:
+        self.show_help = False
+        if option_idx == 0:
+            self.is_tour_mode = True
+            self.tour_step = 0
+            self._configure_tour_stage(0)
+            self.sound.start_music()
+            return
+
+        self.is_tour_mode = False
+        self.p1.reset_match()
+        self.p2.reset_match()
+
+        if option_idx == 4:
+            self.p2.is_ai = False
+            self.p2.name = "MARKO (P2)"
+            self.mode_label = "2P LOCAL DUEL"
+        else:
+            belt = list(DIFFICULTY_LEVELS.keys())[option_idx - 1]
+            self.p2.is_ai = True
+            self.p2.difficulty = belt
+            self.p2.name = f"CPU ({belt.split()[0]})"
+            self.mode_label = f"1P - {belt}"
+
+        self.round_timer = ROUND_TIME_SECONDS
+        self.state = "FIGHT"
+        self.renderer.show_banner(
+            self.renderer.current_stage["short_name"],
+            "FIRST TO 3.0 POINTS WINS",
+            1.3,
+        )
+        self.sound.play("gong")
+        self.sound.start_music()
+
+    def _read_p1_controls(self, keys: pygame.key.ScancodeWrapper) -> dict[str, bool]:
+        return {
+            "left": keys[pygame.K_LEFT],
+            "right": keys[pygame.K_RIGHT],
+            "up": keys[pygame.K_UP],
+            "down": keys[pygame.K_DOWN],
+            "punch": keys[pygame.K_SPACE] or keys[pygame.K_z],
+            "kick": keys[pygame.K_x],
+        }
+
+    def _read_p2_controls(self, keys: pygame.key.ScancodeWrapper) -> dict[str, bool]:
+        return {
+            "left": keys[pygame.K_a],
+            "right": keys[pygame.K_d],
+            "up": keys[pygame.K_w],
+            "down": keys[pygame.K_s],
+            "punch": keys[pygame.K_f],
+            "kick": keys[pygame.K_g],
+        }
+
+    def _handle_match_winner(self, p1_won: bool) -> None:
+        if p1_won:
+            self.p1.wins += 1
+            if self.is_tour_mode and self.tour_step + 1 < len(TOUR_LADDER):
+                self.tour_step += 1
+                self.state = "POINT_PAUSE"
+                self.pause_timer = 1.6
+                next_stage = STAGES[TOUR_LADDER[self.tour_step]["stage_idx"]]["short_name"]
+                self.renderer.show_banner(
+                    "STAGE CLEARED!",
+                    f"NEXT STOP: {next_stage}",
+                    1.6,
+                )
+                self.sound.play("point")
+                return
+            banner = (
+                "MONTENEGRO CHAMPION!"
+                if self.is_tour_mode
+                else f"{self.p1.name} WINS!"
+            )
+        else:
+            self.p2.wins += 1
+            banner = f"{self.p2.name} WINS!"
+
+        self.state = "VICTORY"
+        self.pause_timer = 3.2
+        self.renderer.show_banner(
+            banner,
+            "PRESS ENTER FOR REMATCH OR ESC FOR MENU",
+            3.2,
+        )
+        self.sound.play("point")
+        self.sound.play("gong")
+
+    def resolve_combat(self) -> None:
+        for attacker, defender in ((self.p1, self.p2), (self.p2, self.p1)):
+            hitbox = attacker.get_active_hitbox()
+            if hitbox and hitbox.colliderect(defender.get_hurtbox()):
+                attacker.move_has_hit = True
+                move_key = attacker.current_move or "JAB"
+                move_data = MOVES[move_key]
+                outcome = defender.apply_hit(attacker, move_key)
+
+                contact_x = (attacker.x + defender.x) * 0.5
+                contact_y = defender.y - 46
+
+                if outcome == "BLOCKED":
+                    self.sound.play("block")
+                    self.renderer.spawn_hit_sparks(
+                        contact_x, contact_y, attacker.facing, blocked=True
+                    )
+                    self.hitstop_timer = 0.03
+                else:
+                    pts = move_data["points"]
+                    attacker.score = min(POINTS_TO_WIN, attacker.score + pts)
+                    is_heavy = pts >= 1.0
+                    self.sound.play("hit_heavy" if is_heavy else "hit_light")
+                    self.renderer.spawn_hit_sparks(
+                        contact_x, contact_y, attacker.facing, blocked=False
+                    )
+                    self.renderer.trigger_shake(
+                        duration=0.16 if is_heavy else 0.09,
+                        intensity=4.5 if is_heavy else 2.2,
+                    )
+                    self.hitstop_timer = 0.055 if is_heavy else 0.035
+
+                    if attacker.score >= POINTS_TO_WIN:
+                        self._handle_match_winner(attacker is self.p1)
+                    elif is_heavy:
+                        self.state = "POINT_PAUSE"
+                        self.pause_timer = 1.15
+                        self.renderer.show_banner(
+                            "FULL POINT!", move_data["name"].upper(), 1.15
+                        )
+                        self.sound.play("point")
+
+    def step(self, dt: float) -> None:
+        self.elapsed += dt
+        self.renderer.update_effects(dt)
+
+        if self.show_help:
+            return
+
+        if self.state == "MENU":
+            self.p1.anim_time += dt
+            self.p2.anim_time += dt
+            return
+
+        if self.state == "POINT_PAUSE":
+            self.pause_timer -= dt
+            self.p1.update(dt, self.p2)
+            self.p2.update(dt, self.p1)
+            if self.pause_timer <= 0:
+                if self.is_tour_mode and self.p1.score >= POINTS_TO_WIN:
+                    self._configure_tour_stage(self.tour_step)
+                else:
+                    self.p1.reset_position()
+                    self.p2.reset_position()
+                    self.state = "FIGHT"
+                    self.renderer.show_banner("READY - FIGHT!", "", 0.85)
+                    self.sound.play("gong")
+            return
+
+        if self.state == "VICTORY":
+            self.pause_timer -= dt
+            self.p1.update(dt, self.p2)
+            self.p2.update(dt, self.p1)
+            return
+
+        if self.hitstop_timer > 0:
+            self.hitstop_timer -= dt
+            return
+
+        self.round_timer -= dt
+        if self.round_timer <= 0:
+            self.round_timer = 0.0
+            if self.p1.score != self.p2.score:
+                self._handle_match_winner(self.p1.score > self.p2.score)
+            else:
+                self.state = "VICTORY"
+                self.renderer.show_banner(
+                    "TIME UP - DRAW MATCH", "PRESS ENTER FOR REMATCH", 3.5
+                )
+                self.sound.play("gong")
+            return
+
+        keys = pygame.key.get_pressed()
+        c1 = self._read_p1_controls(keys)
+        c2 = self.p2.think_ai(dt, self.p1) if self.p2.is_ai else self._read_p2_controls(keys)
+
+        was_p1_air = not self.p1.on_ground
+        was_p2_air = not self.p2.on_ground
+
+        ev1 = self.p1.process_input(c1, self.p2)
+        ev2 = self.p2.process_input(c2, self.p1)
+        if ev1:
+            self.sound.play(ev1, 0.55)
+        if ev2:
+            self.sound.play(ev2, 0.55)
+
+        self.p1.update(dt, self.p2)
+        self.p2.update(dt, self.p1)
+
+        if was_p1_air and self.p1.on_ground:
+            self.renderer.spawn_dust(self.p1.x, self.p1.y)
+        if was_p2_air and self.p2.on_ground:
+            self.renderer.spawn_dust(self.p2.x, self.p2.y)
+
+        self.resolve_combat()
+
+    def handle_events(self) -> None:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                self.running = False
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_m:
+                    self.sound.cycle_mode()
+                elif event.key == pygame.K_r:
+                    self.cycle_resolution()
+                elif event.key == pygame.K_b:
+                    self.renderer.cycle_stage()
+                    self.sound.play("menu")
+                elif event.key == pygame.K_F1 and self.state != "MENU":
+                    self.show_help = not self.show_help
+                elif self.state == "MENU":
+                    if event.key in (pygame.K_UP, pygame.K_w):
+                        self.menu_index = (self.menu_index - 1) % len(self.menu_options)
+                        self.sound.play("menu")
+                    elif event.key in (pygame.K_DOWN, pygame.K_s):
+                        self.menu_index = (self.menu_index + 1) % len(self.menu_options)
+                        self.sound.play("menu")
+                    elif event.key in (pygame.K_LEFT, pygame.K_a):
+                        self.renderer.set_stage(self.renderer.stage_index - 1)
+                        self.sound.play("menu")
+                    elif event.key in (pygame.K_RIGHT, pygame.K_d):
+                        self.renderer.cycle_stage()
+                        self.sound.play("menu")
+                    elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                        self.start_match(self.menu_index)
+                    elif event.key == pygame.K_ESCAPE:
+                        self.running = False
+                else:
+                    if event.key == pygame.K_ESCAPE:
+                        self.state = "MENU"
+                        self.show_help = False
+                        self.sound.stop_music()
+                    elif event.key == pygame.K_RETURN and self.state == "VICTORY":
+                        self.start_match(self.menu_index)
+
+    def run(self) -> None:
+        while self.running:
+            dt = min(0.05, self.clock.tick(FPS) / 1000.0)
+            self.handle_events()
+            self.step(dt)
+
+            res = WINDOW_RESOLUTIONS[self.res_index]
+            res_label = f"{res[0]}x{res[1]}"
+            if self.state == "MENU":
+                self.renderer.render_menu(
+                    self.screen,
+                    self.p1,
+                    self.p2,
+                    self.elapsed,
+                    self.menu_options,
+                    self.menu_index,
+                    res_label,
+                    self.sound.mode_label,
+                )
+            else:
+                self.renderer.render_fight(
+                    self.screen,
+                    self.p1,
+                    self.p2,
+                    self.round_timer,
+                    self.elapsed,
+                    self.mode_label,
+                    self.sound.mode_label,
+                    show_help=self.show_help,
+                )
+            pygame.display.flip()
+
+        pygame.quit()
+        sys.exit(0)
+
+
+if __name__ == "__main__":
+    KungFuMontenegroGame().run()
