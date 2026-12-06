@@ -1,6 +1,6 @@
 """
 Configuration, constants, resource path resolver, palettes, fighter outfits,
-Montenegrin stages, belt progression, and IK-style move definitions (v0.9.8).
+Montenegrin stages, belt progression, and IK-style move definitions (v0.9.9).
 """
 
 import os
@@ -9,7 +9,7 @@ import sys
 REPO_NAME = "kungfu-me"
 GAME_TITLE = "KUNGFU MONTENEGRO"
 GAME_SUBTITLE = "16-BIT NEO-GEO ARCADE MARTIAL ARTS DUEL"
-VERSION = "0.9.8"
+VERSION = "0.9.9"
 
 
 def resource_path(relative_path: str) -> str:

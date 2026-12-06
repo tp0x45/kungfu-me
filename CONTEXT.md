@@ -1,7 +1,7 @@
-# CONTEXT.md — Complete Reconstruction & Architecture Blueprint (`kungfu-me` v0.9.8)
+# CONTEXT.md — Complete Reconstruction & Architecture Blueprint (`kungfu-me` v0.9.9)
 
 ## 1. Purpose & Reconstruction Guarantee
-This document specifies the complete architecture, data structures, physics constants, move frame tables, sprite pipeline, referee sprite bank, audio/input subsystems, and test invariants of **KungFu Montenegro** (`kungfu-me`) so an AI system or developer can reconstruct the entire application from scratch with matching behavior.
+This document specifies the complete architecture, data structures, physics constants, move frame tables, vectorized sprite pipeline, referee sprite bank, interactive practice tutorial, audio/input subsystems, and test invariants of **KungFu Montenegro** (`kungfu-me`) so an AI system or developer can reconstruct the entire application from scratch with matching behavior.
 
 ## 2. Repository Layout
 ```text
@@ -29,6 +29,7 @@ kungfu-me/
 ├── fighter.py
 ├── sprites.py
 ├── renderer.py
+├── practice.py
 ├── bonus.py
 ├── audio.py
 ├── gamepad.py
@@ -42,18 +43,13 @@ kungfu-me/
 ```
 
 ## 3. Core Constants & Physics (`config.py`)
+* **Version:** `VERSION = "0.9.9"`
 * **Virtual Canvas & FPS:** `BASE_WIDTH = 1280`, `BASE_HEIGHT = 720`, `FPS = 60`, selectable resolutions `(1280, 720)`, `(1600, 900)`, `(1920, 1080)`.
 * **Arena & Gravity:** `FLOOR_Y = 626`, `ARENA_LEFT = 115`, `ARENA_RIGHT = 1165`, `GRAVITY = 2650.0` (`px/s^2`), `JUMP_VELOCITY = -920.0`, `FLIP_VELOCITY = -970.0`, `WALK_SPEED = 320.0`, `RETREAT_SPEED = 270.0`, `FLIP_SPEED = 470.0`, `JUMP_BUFFER_WINDOW = 0.075`.
 * **Match & Bonus Rules:** `POINTS_TO_WIN = 3.0`, `ROUND_TIME_SECONDS = 60.0`, `BONUS_ROUND_SECONDS = 25.0`, `AUDIO_MODES = ["SFX + MUSIC", "SFX ONLY", "MUTED"]`.
-* **Outfits (`FIGHTER_OUTFITS`):** `DRAGON YELLOW`, `CLASSIC WHITE GI`, `ADRIATIC BLUE GI`, `SHADOW BLACK` (each defining `suit`, `shade`, `highlight`, `stripe`, `belt` RGB tuples).
-* **Stages (`STAGES`):**
-  1. `JADRAN` (`stage_1_jadran`) — Jadran Coast (Sveti Stefan & Bar)
-  2. `SKADAR` (`stage_2_skadar`) — Skadar Lake (Virpazar & Vranjina)
-  3. `DURMITOR` (`stage_3_durmitor`) — Durmitor (Crno Jezero & Bobotov Kuk)
-  4. `CITY_KVART` (`stage_4_city_kvart`) — Podgorica (City Kvart Night)
-* **Difficulty & Tour Ladder (`DIFFICULTY_LEVELS`, `TOUR_LADDER`):**
-  * Belts: `WHITE BELT` (`reaction_time=0.40, block_chance=0.25, aggression=0.48, preferred_range=128`), `BROWN BELT` (`0.23, 0.56, 0.70, 116`), `BLACK BELT` (`0.13, 0.82, 0.86, 108`).
-  * Tour stages: `BOJAN (BAR)` -> `NIKOLA (ZETA)` -> `VUK (DURMITOR)` -> `MASTER MARKO (PG)`.
+* **Outfits (`FIGHTER_OUTFITS`):** `DRAGON YELLOW`, `CLASSIC WHITE GI`, `ADRIATIC BLUE GI`, `SHADOW BLACK` (`suit`, `shade`, `highlight`, `stripe`, `belt`).
+* **Stages (`STAGES`):** `JADRAN`, `SKADAR`, `DURMITOR`, `CITY_KVART`.
+* **Difficulty & Tour Ladder (`DIFFICULTY_LEVELS`, `TOUR_LADDER`):** `WHITE BELT`, `BROWN BELT`, `BLACK BELT`, and tour opponents `BOJAN (BAR)`, `NIKOLA (ZETA)`, `VUK (DURMITOR)`, `MASTER MARKO (PG)`.
 
 ## 4. Move Frame Data (`MOVES`)
 | Move Key | Name | Startup (s) | Active (s) | Recovery (s) | Points | Reach (px) | Height Offset | Box H | Knockback | Knockdown | Low | Reverse |
@@ -68,22 +64,19 @@ kungfu-me/
 | `BACK_KICK` | Reverse Back Kick | 0.10 | 0.14 | 0.21 | 1.0 | 136 | -118 | 46 | 370.0 | True | False | True |
 | `JUMP_KICK` | Flying Kick | 0.06 | 0.26 | 0.16 | 1.0 | 136 | -92 | 48 | 390.0 | True | False | False |
 
-## 5. Sprite Sheet Slicing, Recoloring & Referee Sprites (`sprites.py`)
+## 5. Vectorized Sprite Slicing, Recoloring & Referee Sprites (`sprites.py`)
+* **NumPy `pygame.surfarray` Pipeline:** Uses `pygame.surfarray.array3d`, `pygame.surfarray.array_alpha`, `pygame.surfarray.blit_array`, and `pygame.surfarray.pixels_alpha` for fast background removal and vectorized suit + P2/AI auburn hair/beard recoloring, plus `preload_sprites()` for eager warm-up.
 * **Fighter Pose Indices:** `0` (`POSE_STANCE`), `1` (`POSE_PUNCH`), `2` (`POSE_DIAG_PUNCH`), `3` (`POSE_HIGH_KICK`), `4` (`POSE_SWEEP`), `5` (`POSE_BLOCK`).
-* **Segmentation Algorithm:**
-  1. Load sheet onto `SRCALPHA` surface and flood-fill clear connected near-white background pixels (`r,g,b >= 235`) starting from outer edges.
-  2. Build a 1px horizontal/vertical interior bridge mask (`bridged`) over `alpha > 24` so thin outlines do not split a single pose while keeping separate poses distinct.
-  3. Extract 8-connected components sorted left-to-right (retaining up to 6 largest poses), trim to bounding box with `6px` alpha padding, and scale relative to `POSE_STANCE` height (`186px` baseline) with pose-aware caps (`214px` max height, `275px` max width).
-* **Recoloring Cache:** Cached by `(pose_idx, suit_col, shade_col, auburn_hair)`. When `auburn_hair=True` (AI or P2), dark hair/beard pixels in head/beard vertical bands are shifted toward warm auburn-brown `(146, 68, 30)` scaled by pixel luminance, and non-default yellow suit pixels are mapped to `suit_col` / `shade_col`.
-* **Referee Sprite Bank (`_RefereeSpriteBank`):** Loads `assets/sprites/referee.png` and extracts 4 poses (`0` idle guard, `1` 45-degree half-point arm raise, `2` high overhead full-point/winner arm raise, `3` wide spread arms for fight/stop), flipping horizontally according to `gaze_dir` and falling back cleanly to the traditional Montenegrin attire vector renderer when `referee.png` is absent.
+* **Referee Sprite Bank (`_RefereeSpriteBank`):** Loads `assets/sprites/referee.png` and extracts 4 poses (`0` idle guard, `1` 45-degree half-point arm raise, `2` high overhead full-point/winner arm raise, `3` wide spread arms for fight/stop), flipping horizontally according to `gaze_dir` and falling back to traditional Montenegrin attire vector rendering if absent.
 
-## 6. Combat, Bonus Round, Audio & Gamepad Subsystems
-* **Combat (`fighter.py`):** Evaluates attack phases (`startup` -> `active` -> `recovery`), checks active hitbox vs opponent hurtbox overlap, resolves simultaneous active strike clashes, enforces low/high block rules (`low=True` moves require crouching/low guard), applies horizontal knockback within arena bounds, triggers knockdown on `knockdown=True` moves, and awards `0.5` or `1.0` points.
-* **Bonus Round (`bonus.py`):** `BonusBallChallenge` spawns `IncomingBall` trajectories toward the player; striking/deflecting balls scores bonus points within `BONUS_ROUND_SECONDS`.
-* **Audio & Gamepad (`audio.py`, `gamepad.py`):** `audio.py` synthesizes/manages retro SFX and chiptune background audio under `AUDIO_MODES` (`[M]` to cycle). `gamepad.py` (`GamepadManager`) polls connected controllers and normalizes stick/hat/button inputs alongside keyboard controls.
-* **Debug Overlay & Modes (`main.py`, `renderer.py`):** Supports `1P vs CPU`, `TOUR`, and `2P LOCAL`, outfit switching (`[C]`), audio toggling (`[M]`), pause (`[P]`/`[Esc]`), and hitbox/hurtbox visualization (`[F2]`).
+## 6. Practice & Tutorial Mode (`practice.py`)
+* `PracticeSession` provides guided drills (`TUTORIAL_DRILLS` covering `JAB`, `LOW_PUNCH`, `DIAG_PUNCH`, `SIDE_KICK`, `SWEEP`, `BACK_KICK`, `HIGH_KICK`, and `FLIP`) as well as free dummy sparring without round point limits, keeping fighters inside arena bounds and clamping dummy/player points to `0.0`.
 
-## 7. Verification & Release Commands
+## 7. Combat, Bonus Round, Audio & Gamepad Subsystems
+* **Combat (`fighter.py`):** Startup -> active -> recovery frame phases, active hitbox vs hurtbox checks, simultaneous active strike clashes, low/high block checks, horizontal knockback, knockdown, and `0.5`/`1.0` point awards.
+* **Bonus Round (`bonus.py`), Audio (`audio.py`), Gamepad (`gamepad.py`), Main/Renderer (`main.py`, `renderer.py`):** Ball deflection challenge, procedural retro SFX/music with `[M]` mode cycling, `GamepadManager`, and `[F2]` hitbox/hurtbox debug overlay.
+
+## 8. Verification & Release Commands
 ```bash
 cd /home/tomo/Dropbox/code/kungfu-me
 source .venv/bin/activate

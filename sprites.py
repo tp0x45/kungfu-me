@@ -1,7 +1,10 @@
 """
 16-bit Neo-Geo sprite sheet slicer, connected-component cleaner, palette
 recolorer, and edge-safe renderer for fighters and the traditional Montenegrin
-referee in KungFu Montenegro (v0.9.8).
+referee in KungFu Montenegro (v0.9.9).
+
+Uses alpha-aware surface operations so per-pixel transparency is never replaced
+by an opaque black rectangle when sprites move or recolor.
 """
 
 from __future__ import annotations
@@ -26,7 +29,6 @@ REF_POSE_HALF_POINT = 1
 REF_POSE_FULL_POINT = 2
 REF_POSE_SPREAD = 3
 
-# Fine vertical grounding offset (px) per fighter pose relative to FLOOR_Y
 POSE_Y_OFFSET: dict[int, int] = {
     POSE_STANCE: 2,
     POSE_PUNCH: 2,
@@ -38,16 +40,20 @@ POSE_Y_OFFSET: dict[int, int] = {
 
 
 class _BaseComponentSpriteBank:
-    """Shared utilities for white-background flood removal and component slicing."""
+    """Alpha-safe background removal and connected-component pose slicer."""
 
     @staticmethod
     def _flood_remove_white_bg(surf: pygame.Surface, threshold: int = 235) -> None:
         w, h = surf.get_size()
+        if w <= 0 or h <= 0:
+            return
         visited = bytearray(w * h)
         q: deque[tuple[int, int]] = deque()
 
         def is_bg(px: pygame.Color) -> bool:
-            return px.r >= threshold and px.g >= threshold and px.b >= threshold
+            return px.a == 0 or (
+                px.r >= threshold and px.g >= threshold and px.b >= threshold
+            )
 
         for x in range(w):
             for y in (0, h - 1):
@@ -55,7 +61,7 @@ class _BaseComponentSpriteBank:
                     idx = y * w + x
                     if not visited[idx]:
                         visited[idx] = 1
-                        surf.set_at((x, y), (255, 255, 255, 0))
+                        surf.set_at((x, y), (0, 0, 0, 0))
                         q.append((x, y))
         for y in range(h):
             for x in (0, w - 1):
@@ -63,7 +69,7 @@ class _BaseComponentSpriteBank:
                     idx = y * w + x
                     if not visited[idx]:
                         visited[idx] = 1
-                        surf.set_at((x, y), (255, 255, 255, 0))
+                        surf.set_at((x, y), (0, 0, 0, 0))
                         q.append((x, y))
 
         while q:
@@ -71,11 +77,10 @@ class _BaseComponentSpriteBank:
             for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
                 if 0 <= nx < w and 0 <= ny < h:
                     nidx = ny * w + nx
-                    if not visited[nidx]:
+                    if not visited[nidx] and is_bg(surf.get_at((nx, ny))):
                         visited[nidx] = 1
-                        if is_bg(surf.get_at((nx, ny))):
-                            surf.set_at((nx, ny), (255, 255, 255, 0))
-                            q.append((nx, ny))
+                        surf.set_at((nx, ny), (0, 0, 0, 0))
+                        q.append((nx, ny))
 
     @staticmethod
     def _extract_components(
@@ -86,6 +91,9 @@ class _BaseComponentSpriteBank:
         min_h: int = 30,
     ) -> list[pygame.Surface]:
         w, h = rgba.get_size()
+        if w <= 0 or h <= 0:
+            return []
+
         visited = bytearray(w * h)
         found: list[tuple[int, int, int, int, int, list[tuple[int, int]]]] = []
 
@@ -154,7 +162,7 @@ class _BaseComponentSpriteBank:
 
 
 class _NeoGeoSpriteBank(_BaseComponentSpriteBank):
-    """Loads, component-segments, scales, and recolors a 6-pose fighter sheet."""
+    """Loads, component-segments, scales, and alpha-safely recolors a 6-pose sheet."""
 
     def __init__(self) -> None:
         self.poses: list[pygame.Surface] = []
@@ -277,15 +285,20 @@ class _NeoGeoSpriteBank(_BaseComponentSpriteBank):
             self._recolor_cache[key] = base
             return base
 
+        # Preserve per-pixel alpha channel explicitly using Surface.copy() + set_at()
+        # so transparent pixels around extended limbs never turn black.
+        out = pygame.Surface(base.get_size(), pygame.SRCALPHA)
         w, h = base.get_size()
         for y in range(h):
             for x in range(w):
                 px = base.get_at((x, y))
                 if px.a < 24:
+                    out.set_at((x, y), (0, 0, 0, 0))
                     continue
 
-                if not is_default_yellow and px.r > 155 and px.g > 115 and px.b < 95:
-                    lum = min(1.25, max(0.45, px.g / 205.0))
+                r, g, b, a = px.r, px.g, px.b, px.a
+                if not is_default_yellow and r > 155 and g > 115 and b < 95:
+                    lum = min(1.25, max(0.45, g / 205.0))
                     if lum < 0.78:
                         nr = min(255, int(shade_col[0] * (lum / 0.75)))
                         ng = min(255, int(shade_col[1] * (lum / 0.75)))
@@ -294,20 +307,23 @@ class _NeoGeoSpriteBank(_BaseComponentSpriteBank):
                         nr = min(255, int(suit_col[0] * lum))
                         ng = min(255, int(suit_col[1] * lum))
                         nb = min(255, int(suit_col[2] * lum))
-                    base.set_at((x, y), (nr, ng, nb, px.a))
-
-                elif auburn_hair and px.r < 68 and px.g < 64 and px.b < 72:
+                    out.set_at((x, y), (nr, ng, nb, a))
+                elif auburn_hair and r < 68 and g < 64 and b < 72:
                     in_head_band = y < int(h * 0.30)
                     in_beard_band = int(h * 0.14) <= y <= int(h * 0.27)
                     if in_head_band or in_beard_band:
-                        bright = max(0.55, (px.r + px.g + px.b) / 90.0)
+                        bright = max(0.55, (r + g + b) / 90.0)
                         nr = min(255, int(146 * bright))
                         ng = min(255, int(68 * bright))
                         nb = min(255, int(30 * bright))
-                        base.set_at((x, y), (nr, ng, nb, px.a))
+                        out.set_at((x, y), (nr, ng, nb, a))
+                    else:
+                        out.set_at((x, y), (r, g, b, a))
+                else:
+                    out.set_at((x, y), (r, g, b, a))
 
-        self._recolor_cache[key] = base
-        return base
+        self._recolor_cache[key] = out
+        return out
 
 
 class _RefereeSpriteBank(_BaseComponentSpriteBank):
@@ -417,6 +433,12 @@ def _get_referee_bank() -> _RefereeSpriteBank:
     return _REF_BANK
 
 
+def preload_sprites() -> None:
+    """Eagerly warm up fighter and referee sprite banks."""
+    _get_bank()
+    _get_referee_bank()
+
+
 def _select_pose_index(f: Fighter) -> int:
     if f.state == "BLOCK":
         return POSE_BLOCK
@@ -483,7 +505,6 @@ def render_referee_hd(
             target.blit(lbl, (bx + 10, by + 4))
         return
 
-    # Fallback procedural referee in traditional Montenegrin attire
     outline = PALETTE["outline"]
     vest = PALETTE["ref_vest"]
     gold = PALETTE["ref_gold"]

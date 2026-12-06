@@ -1,12 +1,12 @@
-# KungFu Montenegro (`kungfu-me` v0.9.8)
+# KungFu Montenegro (`kungfu-me` v0.9.9)
 
-A 16-bit Neo-Geo inspired martial arts arcade game built in Python (`pygame`) across iconic Montenegrin arenas (**Jadran Coast**, **Skadar Lake**, **Durmitor**, and **Podgorica — City Kvart Night**), featuring half-point (`0.5`) and full-point (`1.0`) referee calls, a traditional Montenegrin attire referee sprite bank (`assets/sprites/referee.png`), belt progression, an IK+-style ball deflection bonus round, keyboard and gamepad support, and automated `pytest` tests.
+A 16-bit Neo-Geo inspired martial arts arcade game built in Python (`pygame`) across iconic Montenegrin arenas (**Jadran Coast**, **Skadar Lake**, **Durmitor**, and **Podgorica — City Kvart Night**), featuring half-point (`0.5`) and full-point (`1.0`) referee calls, a traditional Montenegrin attire referee sprite bank (`assets/sprites/referee.png`), an interactive Practice & Tutorial session (`practice.py`), belt progression, a ball-deflection bonus round, keyboard and gamepad support, and automated `pytest` tests.
 
-## Highlights (`v0.9.8`)
-* **Connected-Component Sprite Pipeline (`sprites.py`):** Extracts poses `00..05` from `assets/sprites/fighter_p1.png` without neighbor bleed while preserving extended punches, high kicks, low sweeps, and `FLOOR_Y` grounding.
-* **Traditional Montenegrin Referee Sprite (`assets/sprites/referee.png`):** Renders the referee in traditional Montenegrin attire (red džamadan with gold embroidery, Montenegrin cap, white shirt, and dark blue dimije) across idle, half-point, full-point/winner, and spread-arm poses with automatic facing (`gaze_dir`) and vector fallback.
-* **Distinct Player 2 / AI Styling & Outfit Cycling:** Renders AI and Player 2 with warm auburn-brown hair and beard tones, white gi, and red belt, with `[C]` outfit cycling across `DRAGON YELLOW`, `CLASSIC WHITE GI`, `ADRIATIC BLUE GI`, and `SHADOW BLACK`.
-* **Modes & Debug Tools:** Includes `1P vs CPU`, `TOUR` (with ball-deflection bonus round), `2P LOCAL`, gamepad support (`gamepad.py`), audio mode toggle (`[M]`), and hitbox/hurtbox overlay (`[F2]`).
+## Highlights (`v0.9.9`)
+* **Faster Vectorized Sprite Pipeline (`sprites.py`):** Uses NumPy `pygame.surfarray` buffers for background removal and outfit/P2-AI auburn hair/beard recoloring, plus `preload_sprites()` for faster startup.
+* **Interactive Practice & Tutorial (`practice.py`):** Step-by-step drills for jabs, low punches, diagonal punches, side/high kicks, low sweeps, reverse back kicks, and flips, or toggleable free sparring (`[T]` / `[N]`) with zero point-limit interruptions.
+* **Traditional Montenegrin Referee Sprite (`assets/sprites/referee.png`):** Renders the referee in traditional Montenegrin attire across 4 poses with `gaze_dir` facing and vector fallback.
+* **Modes & Debug Tools:** Includes `1P vs CPU`, `TOUR` (with ball-deflection bonus round), `2P LOCAL`, `PRACTICE`, gamepad support (`gamepad.py`), audio toggle (`[M]`), and hitbox/hurtbox overlay (`[F2]`).
 
 ## Screenshots
 * **Coastal Duel — Jadran Coast (`docs/screenshots/screen_jadran_duel.png`):**

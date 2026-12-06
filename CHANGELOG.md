@@ -2,12 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.9] - 2026-12-06
+### Added
+- **Interactive Practice & Tutorial Mode (`practice.py`):** Added `PracticeSession` and `TUTORIAL_DRILLS` covering basic/directional punches, kicks, sweeps, and flips alongside free dummy sparring.
+- **Vectorized Sprite Loading & Recoloring (`sprites.py`):** Replaced per-pixel Python loops with NumPy `pygame.surfarray` array operations and added `preload_sprites()`.
+- **Updated Documentation & Version (`config.py`, `CONTEXT.md`, `README.md`, `MANUAL.md`):** Bumped version to `0.9.9` and documented practice mode and faster sprite rendering.
+
 ## [0.9.8] - 2026-12-06
 ### Added
-- **Traditional Montenegrin Referee Sprite Bank (`sprites.py`):** Added `_RefereeSpriteBank` (`assets/sprites/referee.png`) with 4 poses (`IDLE`, `HALF_POINT`, `FULL_POINT`/`WINNER`, `SPREAD`), `gaze_dir` horizontal flipping, and traditional Montenegrin attire vector fallback.
-- **Full AI Reconstruction Blueprint in `CONTEXT.md`:** Documented complete module map, physics constants, full `MOVES` frame data table, sprite segmentation and recoloring algorithms, bonus round/audio/gamepad subsystems, and test/build commands.
-- **Documentation Audit (`README.md`, `MANUAL.md`, `config.py`, `sprites.py`):** Audited and synchronized all image paths (`docs/screenshots/`, `docs/diagrams/`, `docs/sliced_poses/`), controls, scoring rules, and version metadata (`0.9.8`).
-
-## [0.9.7] - 2026-12-06
-### Added
-- Initial `0.9.7` documentation update and audio pipeline diagram.
+- Traditional Montenegrin attire referee sprite bank (`_RefereeSpriteBank`) and complete AI reconstruction blueprint in `CONTEXT.md`.

@@ -1,9 +1,10 @@
-# Pilot & Fighter Manual — KungFu Montenegro (`v0.9.8`)
+# Pilot & Fighter Manual — KungFu Montenegro (`v0.9.9`)
 
 ## 1. Game Modes
 * **1P vs CPU:** Duel an AI opponent across selectable difficulty belts (`WHITE BELT`, `BROWN BELT`, `BLACK BELT`) and Montenegrin stages.
 * **TOUR:** Progress through the 4-stage belt ladder (`BOJAN (BAR)` -> `NIKOLA (ZETA)` -> `VUK (DURMITOR)` -> `MASTER MARKO (PG)`) and clear the ball-deflection **Bonus Round**.
 * **2P LOCAL:** Two-player versus duel on keyboard or gamepads.
+* **PRACTICE (`practice.py`):** Guided tutorial drills and free dummy training without round point limits (`[T]` toggles tutorial/free sparring, `[N]` advances to the next drill).
 
 ## 2. Controls & Shortcuts
 * **Move Left / Right:** `Left` / `Right` arrow keys (or gamepad stick/D-pad)
