@@ -250,3 +250,20 @@ def test_tour_opponents_have_diverse_profiles() -> None:
     assert len(outfits) >= 4
     assert len(hairs) >= 3
     assert {"M", "F"}.issubset(genders)
+
+
+def test_tour_ladder_covers_all_eight_montenegrin_stages() -> None:
+    from config import TOUR_LADDER
+
+    assert len(TOUR_LADDER) == 8
+    stage_indices = [entry["stage_idx"] for entry in TOUR_LADDER]
+    assert stage_indices == list(range(8))
+
+
+def test_female_sprite_bank_safe_fallback_or_load() -> None:
+    from sprites import _get_bank
+
+    bank_m = _get_bank("M")
+    bank_f = _get_bank("F")
+    assert bank_m is not None
+    assert bank_f is not None

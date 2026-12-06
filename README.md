@@ -1,20 +1,30 @@
-# KungFu Montenegro (`kungfu-me` v0.9.10)
+# KungFu Montenegro (`kungfu-me` v1.0.0)
 
-A 16-bit Neo-Geo inspired martial arts arcade game built in Python (`pygame`) across **8 iconic Montenegrin arenas** (**Jadran Coast**, **Skadar Lake**, **Durmitor**, **Podgorica City Kvart**, **Kotor Bay**, **Ulcinj Coast**, **Lovćen & Cetinje**, and **Prokletije & Komovi**), featuring half-point (`0.5`) and full-point (`1.0`) referee calls, a traditional Montenegrin attire referee sprite bank, an interactive Practice & Tutorial mode, selectable male/female fighters, diverse opponents, a ball-deflection bonus round, and automated `pytest` tests.
+A 16-bit Neo-Geo inspired martial arts arcade game built in Python (`pygame`) across **8 Montenegrin arenas**, featuring half-point (`0.5`) and full-point (`1.0`) referee calls, a traditional Montenegrin attire referee, selectable male/female fighters, diverse rivals, an interactive Practice Dojo, and an IK+-style ball-deflection bonus round.
 
-## Highlights (`v0.9.10`)
-* **8 Montenegrin Arenas:** Added **Kotor Bay**, **Ulcinj Coast**, **Lovćen / Cetinje**, and **Prokletije & Komovi** with distinct procedural backdrops and `assets/stages/` auto-loading.
-* **Diverse Opponents & Character Selection (`[G]`):** Toggle P1 between **LEE [M]** and **JELENA [F]**, cycle 5 outfits (`[C]`), and face distinct Tour/Single-Duel rivals (`BOJAN`, `MILENA`, `VUK`, `MASTER MARKO`) with unique attire, hair tints, and subtle AI styles.
-* **Polished Practice Dojo (`practice.py`):** Widened, text-wrapped tutorial overlay (`880px`) with separate key-hint line so instructions never clip outside the box.
-* **Fast Disk-Cached Alpha-Safe Sprites (`sprites.py`):** Instant repeat startups via `.sprite_cache/` with clean per-pixel transparency.
+![Jadran Coast Duel](docs/screenshots/screen_jadran_duel.png)
+![Durmitor Tournament Stage](docs/screenshots/screen_durmitor_tour.png)
 
-## Quick Start & Tests
+## Key Features
+* **8 Montenegrin Arenas:** Jadran Coast, Skadar Lake, Durmitor, Podgorica City Kvart, Kotor Bay, Ulcinj Coast, Lovćen & Cetinje, and Prokletije & Komovi.
+* **4 Game Modes:** 8-stage `1P MONTENEGRO TOUR` (with belt promotions & bonus rounds), `1P SINGLE DUEL`, `2P LOCAL DUEL`, and `PRACTICE / INTERACTIVE TUTORIAL`.
+* **Fighters & Referee:** Male (`fighter_p1.png`) and female (`fighter_f1.png`) 6-pose sprite sheets, 5 outfits (`[C]`), P1 character toggle (`[G]`), and a 4-pose Montenegrin attire referee (`referee.png`).
+* **Fast & Tested:** Disk-cached `.sprite_cache/` startup, keyboard + gamepad support, and automated `pytest` test suite.
+
+## Quick Start
 ```bash
-cd /home/tomo/Dropbox/code/kungfu-me
+python3 -m venv .venv
 source .venv/bin/activate
+pip install -r requirements.txt
 pytest -v
 python main.py
 ```
 
+For full controls, move lists, and mode guides, see [`MANUAL.md`](MANUAL.md). For system architecture and diagrams, see [`CONTEXT.md`](CONTEXT.md).
+
+# Roadmap
+* **Stage-Specific Fighters & Attire:** Dedicated male and female characters per Montenegrin stage, featuring distinct martial arts outfits and regional traditional attire.
+* **Expanded Roster & Modes:** Additional character variations, deeper AI personalities, and optional tournament modifiers.
+
 ## License
-Open-source under the MIT License (`LICENSE`).
+MIT License (`LICENSE`).

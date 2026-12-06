@@ -1,16 +1,41 @@
-# Pilot & Fighter Manual — KungFu Montenegro (`v0.9.10`)
+# Fighter's Manual — KungFu Montenegro (`v1.0.0`)
 
 ## 1. Game Modes
-* **1P MONTENEGRO TOUR:** 4-stage belt ladder (`BOJAN`, `MILENA`, `VUK`, `MASTER MARKO`) with belt promotions and IK+-style ball-deflection bonus rounds.
-* **1P SINGLE DUEL:** White, Brown, or Black Belt duels against distinct opponents on any of the 8 Montenegrin arenas (`Left`/`Right` in Menu or `[B]` in match).
-* **2P LOCAL DUEL:** Local versus match on keyboard or gamepads.
-* **PRACTICE / INTERACTIVE TUTORIAL:** Guided 8-drill move trainer and free sparring (`[T]` toggles tutorial/free mode, `[N]` advances to the next drill).
+* **1P MONTENEGRO TOUR (8 STAGES + BONUS):** Climb all 8 Montenegrin arenas (`Jadran` -> `Skadar` -> `Durmitor` -> `City Kvart` -> `Kotor` -> `Ulcinj` -> `Lovćen` -> `Prokletije`) against 8 distinct rivals, earning belt promotions and clearing IK+-style ball-deflection bonus rounds.
+* **1P SINGLE DUEL:** Pick **White**, **Brown**, or **Black Belt** difficulty and fight on any of the 8 arenas.
+* **2P LOCAL DUEL:** Two-player versus match on keyboard or USB/Bluetooth gamepads.
+* **PRACTICE / INTERACTIVE TUTORIAL:** Master all 8 core drills against a training dummy without round timers or point limits. Press **`[T]`** to toggle between guided tutorial and free sparring, or **`[N]`** to skip to the next drill.
+
+![Jadran Coast Duel](docs/screenshots/screen_jadran_duel.png)
 
 ## 2. Controls & Shortcuts
-* **Move / Crouch / Jump-Flip:** `Arrow Keys` (P1) / `WASD` (P2) or Gamepad
-* **Fire / Punch (`JAB`, `PALM`, `DIAG_PUNCH`, `LOW_PUNCH`):** `Space` or `Z` (P1) / `F` (P2)
-* **Kick (`SIDE_KICK`, `HIGH_KICK`, `SWEEP`, `BACK_KICK`):** `X` (P1) / `G` (P2)
-* **Select P1 Fighter (`LEE [M]` / `JELENA [F]`):** `G` in Menu
-* **Cycle P1 Outfit (5 styles):** `C` in Menu
-* **Switch Arena (8 stages):** `Left`/`Right` in Menu or `B` anytime
-* **Help / Hitboxes / Audio / Resolution:** `F1` / `F2` / `M` / `R`
+| Action | Player 1 (Keyboard / Pad 1) | Player 2 (Keyboard / Pad 2) |
+| :--- | :--- | :--- |
+| Move Left / Right | `Left` / `Right` Arrows | `A` / `D` |
+| Crouch / Low Guard | `Down` Arrow | `S` |
+| Jump / Somersault Flip | `Up` (+ Left/Right) | `W` (+ A/D) |
+| Fire / Punch | `Space` or `Z` | `F` |
+| Kick | `X` | `G` |
+
+* **Menu Shortcuts:** `[G]` Toggle P1 Fighter (`LEE [M]` / `JELENA [F]`) | `[C]` Cycle 5 Outfits | `Left`/`Right` Select Arena
+* **In-Match Shortcuts:** `[B]` Cycle Arena | `[F1]` Move List & Pause | `[F2]` Hitbox/Hurtbox Overlay | `[M]` Audio Mode | `[R]` Resolution | `[Esc]` Menu
+
+## 3. IK 8-Way Move List & Scoring
+* **Quick Jab (`Fire`):** Fast `0.5` pt strike.
+* **Low Lunge Punch (`Down + Fire`):** Low `0.5` pt strike (must be crouch-blocked).
+* **Dragon Palm (`Forward + Fire`):** Heavy `1.0` pt palm strike.
+* **Rising Diagonal Punch (`Up + Forward + Fire`):** Heavy `1.0` pt knockdown uppercut.
+* **Side Kick (`Kick`):** Mid-range `1.0` pt kick.
+* **Roundhouse Head Kick (`Forward + Kick`):** High `1.0` pt knockdown kick.
+* **Low Foot Sweep (`Down + Kick`):** Low `1.0` pt knockdown sweep.
+* **Reverse Back Kick (`Back + Fire` or `Back + Kick`):** `1.0` pt strike that hits an opponent behind you.
+* **Flying Kick (`Air + Fire/Kick`):** Aerial `1.0` pt knockdown kick.
+
+![Durmitor Tour Mode](docs/screenshots/screen_durmitor_tour.png)
+
+## 4. Referee Calls & Bonus Round
+* **Half Point (`0.5` pts):** Referee signals with a 45-degree raised arm; match continues.
+* **Full Point (`1.0` pt):** Referee raises arm high overhead, pauses briefly, and resets fighters to center. First to **`3.0` points** wins.
+* **Bonus Round (Ball Deflect):** Hold `Left`/`Right` for high guard or `Down + Left/Right` for low guard to deflect incoming balls.
+
+![Local 2P Duel in City Kvart](docs/screenshots/screen_citi_kvart_local.png)

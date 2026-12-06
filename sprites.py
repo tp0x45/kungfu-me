@@ -1,7 +1,7 @@
 """
 16-bit Neo-Geo sprite sheet slicer, connected-component cleaner, palette
 recolorer, and edge-safe renderer for fighters and the traditional Montenegrin
-referee in KungFu Montenegro (v0.9.10).
+referee in KungFu Montenegro (v1.0.0).
 
 Uses alpha-aware surface operations so per-pixel transparency is never replaced
 by an opaque black rectangle when sprites move or recolor.
@@ -194,7 +194,8 @@ class _BaseComponentSpriteBank:
 class _NeoGeoSpriteBank(_BaseComponentSpriteBank):
     """Loads, component-segments, scales, and alpha-safely recolors a 6-pose sheet."""
 
-    def __init__(self) -> None:
+    def __init__(self, gender: str = "M") -> None:
+        self.gender = gender.upper()
         self.poses: list[pygame.Surface] = []
         self._recolor_cache: dict[
             tuple[int, tuple[int, int, int], tuple[int, int, int], str, float],
@@ -204,6 +205,20 @@ class _NeoGeoSpriteBank(_BaseComponentSpriteBank):
         self._load_sheet()
 
     def _find_sheet_path(self) -> str | None:
+        if self.gender == "F":
+            candidates = [
+                "assets/sprites/fighter_f1",
+                "assets/sprite/fighter_f1",
+                "assets/sprites/f1",
+                "assets/sprite/f1",
+            ]
+            for stem in candidates:
+                for ext in (".png", ".jpg", ".jpeg", ".webp"):
+                    p = resource_path(stem + ext)
+                    if os.path.isfile(p):
+                        return p
+            return None
+
         candidates = [
             "assets/sprites/fighter_p1",
             "assets/sprite/fighter_p1",
@@ -221,7 +236,7 @@ class _NeoGeoSpriteBank(_BaseComponentSpriteBank):
             if os.path.isdir(dpath):
                 for fn in sorted(os.listdir(dpath)):
                     low = fn.lower()
-                    if "referee" in low:
+                    if "referee" in low or "fighter_f" in low:
                         continue
                     if low.endswith((".png", ".jpg", ".jpeg", ".webp")):
                         return os.path.join(dpath, fn)
@@ -231,7 +246,8 @@ class _NeoGeoSpriteBank(_BaseComponentSpriteBank):
         path = self._find_sheet_path()
         if not path:
             return
-        cached = self._load_cached_poses(path, "fighter", 6)
+        cache_prefix = "fighter_f" if self.gender == "F" else "fighter"
+        cached = self._load_cached_poses(path, cache_prefix, 6)
         if cached:
             self.poses = cached
             self._loaded = len(self.poses) >= 2
@@ -298,7 +314,7 @@ class _NeoGeoSpriteBank(_BaseComponentSpriteBank):
 
         self._loaded = len(self.poses) >= 2
         if self._loaded:
-            self._save_cached_poses(path, "fighter", self.poses)
+            self._save_cached_poses(path, cache_prefix, self.poses)
 
     def get_pose(
         self,
@@ -371,7 +387,7 @@ class _NeoGeoSpriteBank(_BaseComponentSpriteBank):
         if abs(scale_key - 1.0) >= 0.01:
             sw = max(24, int(round(out.get_width() * scale_key)))
             sh = max(32, int(round(out.get_height() * scale_key)))
-            out = pygame.transform.smoothscale(out, (sw, sh))
+            out = pygame.transform.scale(out, (sw, sh))
 
         self._recolor_cache[key] = out
         return out
@@ -474,13 +490,19 @@ class _RefereeSpriteBank(_BaseComponentSpriteBank):
 
 
 _BANK: _NeoGeoSpriteBank | None = None
+_BANK_F: _NeoGeoSpriteBank | None = None
 _REF_BANK: _RefereeSpriteBank | None = None
 
 
-def _get_bank() -> _NeoGeoSpriteBank:
-    global _BANK
+def _get_bank(gender: str = "M") -> _NeoGeoSpriteBank:
+    global _BANK, _BANK_F
+    if gender.upper() == "F":
+        if _BANK_F is None:
+            _BANK_F = _NeoGeoSpriteBank(gender="F")
+        if _BANK_F._loaded:
+            return _BANK_F
     if _BANK is None:
-        _BANK = _NeoGeoSpriteBank()
+        _BANK = _NeoGeoSpriteBank(gender="M")
     return _BANK
 
 
@@ -492,8 +514,9 @@ def _get_referee_bank() -> _RefereeSpriteBank:
 
 
 def preload_sprites() -> None:
-    """Eagerly warm up fighter and referee sprite banks."""
-    _get_bank()
+    """Eagerly warm up male/female fighter and referee sprite banks."""
+    _get_bank("M")
+    _get_bank("F")
     _get_referee_bank()
 
 
@@ -638,7 +661,7 @@ def render_referee_hd(
 def render_fighter_hd(
     target: pygame.Surface, f: Fighter, is_reflection: bool = False
 ) -> None:
-    bank = _get_bank()
+    bank = _get_bank(getattr(f, "gender", "M"))
     pose_idx = _select_pose_index(f)
     hair_style = getattr(f, "hair_style", None)
     if not hair_style:

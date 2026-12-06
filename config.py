@@ -1,7 +1,7 @@
 """
 Configuration, constants, resource path resolver, palettes, fighter outfits,
 selectable characters, diverse opponent profiles, 8 Montenegrin stages,
-belt progression, and IK-style move definitions (v0.9.10).
+belt progression, and IK-style move definitions (v1.0.0).
 """
 
 import os
@@ -10,7 +10,7 @@ import sys
 REPO_NAME = "kungfu-me"
 GAME_TITLE = "KUNGFU MONTENEGRO"
 GAME_SUBTITLE = "16-BIT NEO-GEO ARCADE MARTIAL ARTS DUEL"
-VERSION = "0.9.10"
+VERSION = "1.0.0"
 
 
 def resource_path(relative_path: str) -> str:
@@ -232,33 +232,73 @@ TOUR_LADDER = [
     },
     {
         "stage_idx": 1,
-        "belt": "BROWN BELT",
+        "belt": "WHITE BELT",
         "cpu_name": "MILENA (ZETA)",
         "gender": "F",
         "hair_style": "chestnut",
         "body_scale": 0.96,
         "outfit_idx": 2,
-        "ai_style": {"aggression_mult": 1.05, "block_mult": 1.12, "range_delta": -4},
+        "ai_style": {"aggression_mult": 1.02, "block_mult": 1.08, "range_delta": -2},
     },
     {
         "stage_idx": 2,
-        "belt": "BLACK BELT",
+        "belt": "BROWN BELT",
         "cpu_name": "VUK (DURMITOR)",
         "gender": "M",
         "hair_style": "silver",
         "body_scale": 1.03,
         "outfit_idx": 3,
-        "ai_style": {"aggression_mult": 1.12, "block_mult": 1.0, "range_delta": -8},
+        "ai_style": {"aggression_mult": 1.08, "block_mult": 1.0, "range_delta": -6},
     },
     {
         "stage_idx": 3,
+        "belt": "BROWN BELT",
+        "cpu_name": "ANA (PODGORICA)",
+        "gender": "F",
+        "hair_style": "black",
+        "body_scale": 0.96,
+        "outfit_idx": 4,
+        "ai_style": {"aggression_mult": 1.06, "block_mult": 1.12, "range_delta": -4},
+    },
+    {
+        "stage_idx": 4,
+        "belt": "BROWN BELT",
+        "cpu_name": "LUKA (KOTOR)",
+        "gender": "M",
+        "hair_style": "auburn",
+        "body_scale": 1.01,
+        "outfit_idx": 2,
+        "ai_style": {"aggression_mult": 1.04, "block_mult": 1.10, "range_delta": -2},
+    },
+    {
+        "stage_idx": 5,
         "belt": "BLACK BELT",
-        "cpu_name": "MASTER MARKO (PG)",
+        "cpu_name": "SARA (ULCINJ)",
+        "gender": "F",
+        "hair_style": "auburn",
+        "body_scale": 0.96,
+        "outfit_idx": 0,
+        "ai_style": {"aggression_mult": 1.10, "block_mult": 1.06, "range_delta": -6},
+    },
+    {
+        "stage_idx": 6,
+        "belt": "BLACK BELT",
+        "cpu_name": "PETAR (LOVCEN)",
+        "gender": "M",
+        "hair_style": "silver",
+        "body_scale": 1.03,
+        "outfit_idx": 1,
+        "ai_style": {"aggression_mult": 1.08, "block_mult": 1.14, "range_delta": -4},
+    },
+    {
+        "stage_idx": 7,
+        "belt": "BLACK BELT",
+        "cpu_name": "MASTER MARKO (PROKLETIJE)",
         "gender": "M",
         "hair_style": "black",
-        "body_scale": 1.0,
+        "body_scale": 1.02,
         "outfit_idx": 4,
-        "ai_style": {"aggression_mult": 1.08, "block_mult": 1.10, "range_delta": -4},
+        "ai_style": {"aggression_mult": 1.12, "block_mult": 1.15, "range_delta": -6},
     },
 ]
 

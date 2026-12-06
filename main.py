@@ -1,5 +1,5 @@
 """
-Main entry point and state machine for KungFu Montenegro (kungfu-me) v0.8.0.
+Main entry point and state machine for KungFu Montenegro (kungfu-me) v1.0.0.
 Features 16-bit Neo-Geo scenic backdrops (assets/stages/), realistic 1:7
 proportional HD fighters, USB/Bluetooth Gamepad support, simultaneous Strike Clash
 parries, selectable outfits ([C]), Montenegrin Referee, and IK+ Bonus Round.
@@ -63,7 +63,7 @@ class KungFuMontenegroGame:
 
         self.state = "MENU"
         self.menu_options = [
-            "1P MONTENEGRO TOUR (4 STAGES + BONUS)",
+            "1P MONTENEGRO TOUR (8 STAGES + BONUS)",
             "1P SINGLE DUEL - WHITE BELT",
             "1P SINGLE DUEL - BROWN BELT",
             "1P SINGLE DUEL - BLACK BELT",
@@ -305,7 +305,7 @@ class KungFuMontenegroGame:
                 self.pause_timer = 1.7
                 new_belt = BELT_RANKS[min(self.tour_step, len(BELT_RANKS) - 1)][0]
                 self.renderer.set_referee_call("WINNER", f"PROMOTED: {new_belt}!", 1.7)
-                if completed_step in (0, 2):
+                if completed_step in (0, 2, 5):
                     self.pending_bonus_after_pause = True
                     self.renderer.show_banner(
                         f"STAGE CLEARED! ({new_belt})",

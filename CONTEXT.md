@@ -1,56 +1,40 @@
-# CONTEXT.md — Complete Reconstruction & Architecture Blueprint (`kungfu-me` v0.9.10)
+# CONTEXT.md — Architecture & Technical Blueprint (`kungfu-me` v1.0.0)
 
-## 1. Purpose & Reconstruction Guarantee
-This document specifies the complete architecture, data structures, physics constants, move frame tables, alpha-safe disk-cached sprite pipeline, Montenegrin referee sprite bank, interactive practice tutorial, 8 Montenegrin stages, diverse opponent profiles, selectable fighter characters, and test invariants of **KungFu Montenegro** (`kungfu-me`).
+## 1. System Architecture
+**KungFu Montenegro** (`kungfu-me`) is a modular 2D arcade fighting engine built on `pygame` at a native `1280x720` virtual canvas (`60 FPS`) with smooth scaling and horizontal parallax.
 
-## 2. Repository Layout
-```text
-kungfu-me/
-├── assets/
-│   ├── sprites/
-│   │   ├── fighter_p1.png        # 6-pose horizontal fighter sprite sheet
-│   │   └── referee.png           # 4-pose horizontal Montenegrin attire referee sheet
-│   └── stages/
-│       └── stage_1_jadran.png .. stage_8_prokletije.png (procedural fallback if absent)
-├── docs/
-│   ├── diagrams/
-│   ├── screenshots/
-│   └── sliced_poses/
-├── tests/
-│   └── test_combat.py
-├── config.py
-├── main.py
-├── fighter.py
-├── sprites.py
-├── renderer.py
-├── practice.py
-├── bonus.py
-├── audio.py
-├── gamepad.py
-├── slice_preview.py
-├── build.sh
-├── install_desktop.sh
-├── README.md
-├── MANUAL.md
-├── CHANGELOG.md
-└── LICENSE
-```
+![System Architecture](docs/diagrams/architecture.png)
 
-## 3. Core Constants, 8 Stages & Roster (`config.py`)
-* **Version:** `VERSION = "0.9.10"`
-* **Canvas & Physics:** `BASE_WIDTH = 1280`, `BASE_HEIGHT = 720`, `FPS = 60`, `FLOOR_Y = 626`, `ARENA_LEFT = 115`, `ARENA_RIGHT = 1165`, `GRAVITY = 2650.0`, `JUMP_VELOCITY = -920.0`, `FLIP_VELOCITY = -970.0`, `WALK_SPEED = 320.0`, `RETREAT_SPEED = 270.0`, `FLIP_SPEED = 470.0`, `JUMP_BUFFER_WINDOW = 0.075`.
-* **8 Montenegrin Stages (`STAGES`):** `JADRAN`, `SKADAR`, `DURMITOR`, `CITY_KVART`, `KOTOR`, `ULCINJ`, `LOVCEN`, `PROKLETIJE` (each with custom procedural backdrop fallback in `renderer.py` and `asset_stem` support in `assets/stages/`).
-* **Selectable P1 Characters (`PLAYER_CHARACTERS`, `[G]` in Menu):** `LEE (P1) [M]` and `JELENA (P1) [F]`, sharing identical hitboxes/hurtboxes and `MOVES` frame data for fair balance.
-* **Outfits & Diverse Opponents (`FIGHTER_OUTFITS`, `TOUR_LADDER`, `SINGLE_DUEL_PROFILES`):** 5 outfits (`DRAGON YELLOW`, `CLASSIC WHITE GI`, `ADRIATIC BLUE GI`, `SHADOW BLACK`, `CRIMSON MONTENEGRO`) and distinct Tour/Single rivals (`BOJAN`, `MILENA`, `VUK`, `MASTER MARKO`) with unique outfits, hair styles (`black`, `auburn`, `chestnut`, `silver`), genders, and subtle AI modifiers (`aggression_mult`, `block_mult`, `range_delta`).
+### Module Responsibilities
+* `config.py`: Constants, physics parameters, `MOVES` frame data, 8 `STAGES`, 5 `FIGHTER_OUTFITS`, `PLAYER_CHARACTERS`, 8-stage `TOUR_LADDER`, and `SINGLE_DUEL_PROFILES`.
+* `main.py`: `KungFuMontenegroGame` state machine (`MENU`, `FIGHT`, `POINT_PAUSE`, `BONUS`, `VICTORY`), input routing, combat resolution, strike clash detection, and practice integration.
+* `fighter.py`: `Fighter` physics, 75ms diagonal jump/flip buffer, hitboxes/hurtboxes, high/low guard rules, profile application, and belt/style-aware AI (`think_ai`).
+* `sprites.py`: Alpha-safe connected-component pose slicer (`_BaseComponentSpriteBank`), `.sprite_cache/` disk caching, male (`fighter_p1.png`) and female (`fighter_f1.png`) 6-pose sprite banks, multi-tint suit/hair recoloring, and 4-pose Montenegrin referee bank (`referee.png`).
+* `renderer.py`: `ArcadeRenderer` stage backdrop loader (`assets/stages/stage_1_jadran`..`stage_8_prokletije`) with procedural fallbacks, parallax camera, particles, HUD, and overlays.
+* `practice.py`: `PracticeSession` with 8 guided `TUTORIAL_DRILLS`, wrapped `880px` HUD panel, and score clamping.
+* `bonus.py`, `audio.py`, `gamepad.py`: Ball-deflection bonus challenge, procedural retro audio engine, and USB/Bluetooth gamepad manager.
 
-## 4. Sprite Pipeline, Referee & Practice Mode (`sprites.py`, `practice.py`)
-* **Alpha-Safe Disk Cache:** `_BaseComponentSpriteBank` caches segmented poses in `.sprite_cache/` keyed by file size and mtime, eliminating slow repeat startups while preserving per-pixel alpha transparency during suit/hair recoloring and subtle `body_scale` scaling.
-* **Interactive Practice (`practice.py`):** `PracticeSession` uses a wide `880px` wrapped HUD panel (`_wrap_text`) so instructions and key hints never overflow, supporting 8 drills (`[T]` toggle tutorial/free, `[N]` next drill) with automatic score clamping.
+## 2. Sprite Animation & Recoloring Concept
+![Sprite Animation Concept](docs/diagrams/sprite_animation_concept.png)
 
-## 5. Verification Commands
+* **Fighter Poses (`00`–`05`):** Stance (`0`), Punch (`1`), Rising Diagonal Punch (`2`), High Kick (`3`), Sweep/Crouch (`4`), Block (`5`).
+* **Referee Poses (`00`–`03`):** Idle (`0`), Half Point (`1`), Full Point / Winner (`2`), Fight / Stop Spread (`3`).
+* **Gender-Aware Bank Selection:** `_get_bank(gender)` loads `assets/sprites/fighter_f1.png` for `gender == "F"` and falls back safely to `assets/sprites/fighter_p1.png` if absent, preserving identical hitboxes and `MOVES` frame data.
+
+![Sliced Poses Overview](docs/sliced_poses_grid.png)
+
+## 3. Audio & Event Pipeline
+![Audio Pipeline](docs/diagrams/audio_pipeline.png)
+
+## 4. Core Physics & Move Frame Data
+* **Physics:** `FLOOR_Y = 626`, `ARENA_LEFT = 115`, `ARENA_RIGHT = 1165`, `GRAVITY = 2650.0`, `JUMP_VELOCITY = -920.0`, `FLIP_VELOCITY = -970.0`, `WALK_SPEED = 320.0`, `RETREAT_SPEED = 270.0`, `FLIP_SPEED = 470.0`, `POINTS_TO_WIN = 3.0`.
+* **Moves (`MOVES`):** `JAB` (0.5), `LOW_PUNCH` (0.5, low), `PALM` (1.0), `DIAG_PUNCH` (1.0, knockdown), `SIDE_KICK` (1.0), `HIGH_KICK` (1.0, knockdown), `SWEEP` (1.0, low, knockdown), `BACK_KICK` (1.0, reverse, knockdown), `JUMP_KICK` (1.0, knockdown).
+
+## 5. Build, Desktop Install & Verification
 ```bash
-cd /home/tomo/Dropbox/code/kungfu-me
 source .venv/bin/activate
 pytest -v
-python main.py
+python slice_preview.py
+./build.sh
+./install_desktop.sh
 ```

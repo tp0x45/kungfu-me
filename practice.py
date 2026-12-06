@@ -1,5 +1,5 @@
 """
-Interactive Practice & Tutorial session controller for KungFu Montenegro (v0.9.10).
+Interactive Practice & Tutorial session controller for KungFu Montenegro (v1.0.0).
 Guides players through moves, combinations, flips, and dummy resets without
 round point limits, with a wide, text-wrapped HUD panel that never overflows.
 """
