@@ -1,10 +1,7 @@
 """
-16-bit Neo-Geo sprite sheet slicer using connected-component segmentation,
-palette recolorer, and edge-safe renderer for KungFu Montenegro (v0.9.7).
-
-Segments fighter poses directly by connected foreground components after flood-fill
-background removal (instead of fixed/guessed column spans), guaranteeing zero
-neighbor bleed on poses 01, 02, 03, and 04 and zero limb clipping.
+16-bit Neo-Geo sprite sheet slicer, connected-component cleaner, palette
+recolorer, and edge-safe renderer for fighters and the traditional Montenegrin
+referee in KungFu Montenegro (v0.9.8).
 """
 
 from __future__ import annotations
@@ -24,7 +21,12 @@ POSE_HIGH_KICK = 3
 POSE_SWEEP = 4
 POSE_BLOCK = 5
 
-# Fine vertical grounding offset (px) per pose relative to FLOOR_Y
+REF_POSE_IDLE = 0
+REF_POSE_HALF_POINT = 1
+REF_POSE_FULL_POINT = 2
+REF_POSE_SPREAD = 3
+
+# Fine vertical grounding offset (px) per fighter pose relative to FLOOR_Y
 POSE_Y_OFFSET: dict[int, int] = {
     POSE_STANCE: 2,
     POSE_PUNCH: 2,
@@ -35,48 +37,17 @@ POSE_Y_OFFSET: dict[int, int] = {
 }
 
 
-class _NeoGeoSpriteBank:
-    """Loads, component-segments, scales, and recolors a 6-pose sprite sheet."""
-
-    def __init__(self) -> None:
-        self.poses: list[pygame.Surface] = []
-        self._recolor_cache: dict[
-            tuple[int, tuple[int, int, int], tuple[int, int, int], bool],
-            pygame.Surface,
-        ] = {}
-        self._loaded = False
-        self._load_sheet()
-
-    def _find_sheet_path(self) -> str | None:
-        candidates = [
-            "assets/sprites/fighter_p1",
-            "assets/sprite/fighter_p1",
-            "assets/sprites/p1",
-            "assets/sprite/p1",
-            "assets/sprite/fighter",
-        ]
-        for stem in candidates:
-            for ext in (".png", ".jpg", ".jpeg", ".webp"):
-                p = resource_path(stem + ext)
-                if os.path.isfile(p):
-                    return p
-        for folder in ("assets/sprites", "assets/sprite"):
-            dpath = resource_path(folder)
-            if os.path.isdir(dpath):
-                for fn in sorted(os.listdir(dpath)):
-                    low = fn.lower()
-                    if low.endswith((".png", ".jpg", ".jpeg", ".webp")):
-                        return os.path.join(dpath, fn)
-        return None
+class _BaseComponentSpriteBank:
+    """Shared utilities for white-background flood removal and component slicing."""
 
     @staticmethod
-    def _flood_remove_white_bg(surf: pygame.Surface) -> None:
+    def _flood_remove_white_bg(surf: pygame.Surface, threshold: int = 235) -> None:
         w, h = surf.get_size()
         visited = bytearray(w * h)
         q: deque[tuple[int, int]] = deque()
 
         def is_bg(px: pygame.Color) -> bool:
-            return px.r >= 235 and px.g >= 235 and px.b >= 235
+            return px.r >= threshold and px.g >= threshold and px.b >= threshold
 
         for x in range(w):
             for y in (0, h - 1):
@@ -107,17 +78,17 @@ class _NeoGeoSpriteBank:
                             q.append((nx, ny))
 
     @staticmethod
-    def _extract_pose_components(rgba: pygame.Surface) -> list[pygame.Surface]:
-        """
-        Find each full connected fighter silhouette in the sheet, sorted left-to-right.
-        Uses 8-connectivity with a 1px bridge so anti-aliased outlines stay intact
-        while separate poses remain cleanly distinct.
-        """
+    def _extract_components(
+        rgba: pygame.Surface,
+        expected_count: int,
+        min_area: int = 400,
+        min_w: int = 20,
+        min_h: int = 30,
+    ) -> list[pygame.Surface]:
         w, h = rgba.get_size()
         visited = bytearray(w * h)
         found: list[tuple[int, int, int, int, int, list[tuple[int, int]]]] = []
 
-        # Build slightly bridged mask so thin outline gaps don't split a single fighter
         fg = bytearray(w * h)
         for y in range(h):
             for x in range(w):
@@ -128,12 +99,8 @@ class _NeoGeoSpriteBank:
         for y in range(1, h - 1):
             for x in range(1, w - 1):
                 if not fg[y * w + x]:
-                    if (
-                        fg[y * w + (x - 1)]
-                        and fg[y * w + (x + 1)]
-                    ) or (
-                        fg[(y - 1) * w + x]
-                        and fg[(y + 1) * w + x]
+                    if (fg[y * w + (x - 1)] and fg[y * w + (x + 1)]) or (
+                        fg[(y - 1) * w + x] and fg[(y + 1) * w + x]
                     ):
                         bridged[y * w + x] = 1
 
@@ -168,14 +135,13 @@ class _NeoGeoSpriteBank:
                                     if bridged[nidx] and not visited[nidx]:
                                         visited[nidx] = 1
                                         q.append((nx, ny))
-                    if len(pts) >= 400 and (maxx - minx) >= 20 and (maxy - miny) >= 30:
+                    if len(pts) >= min_area and (maxx - minx) >= min_w and (maxy - miny) >= min_h:
                         found.append((minx, miny, maxx + 1, maxy + 1, len(pts), pts))
 
         found.sort(key=lambda item: item[0])
-        if len(found) > 6:
-            # Keep the 6 largest poses sorted left-to-right
-            top6 = sorted(found, key=lambda item: item[4], reverse=True)[:6]
-            found = sorted(top6, key=lambda item: item[0])
+        if len(found) > expected_count:
+            top_n = sorted(found, key=lambda item: item[4], reverse=True)[:expected_count]
+            found = sorted(top_n, key=lambda item: item[0])
 
         out_list: list[pygame.Surface] = []
         for x0, y0, x1, y1, _, pts in found:
@@ -185,6 +151,43 @@ class _NeoGeoSpriteBank:
                 surf.set_at((px_x - x0, px_y - y0), rgba.get_at((px_x, px_y)))
             out_list.append(surf)
         return out_list
+
+
+class _NeoGeoSpriteBank(_BaseComponentSpriteBank):
+    """Loads, component-segments, scales, and recolors a 6-pose fighter sheet."""
+
+    def __init__(self) -> None:
+        self.poses: list[pygame.Surface] = []
+        self._recolor_cache: dict[
+            tuple[int, tuple[int, int, int], tuple[int, int, int], bool],
+            pygame.Surface,
+        ] = {}
+        self._loaded = False
+        self._load_sheet()
+
+    def _find_sheet_path(self) -> str | None:
+        candidates = [
+            "assets/sprites/fighter_p1",
+            "assets/sprite/fighter_p1",
+            "assets/sprites/p1",
+            "assets/sprite/p1",
+            "assets/sprite/fighter",
+        ]
+        for stem in candidates:
+            for ext in (".png", ".jpg", ".jpeg", ".webp"):
+                p = resource_path(stem + ext)
+                if os.path.isfile(p):
+                    return p
+        for folder in ("assets/sprites", "assets/sprite"):
+            dpath = resource_path(folder)
+            if os.path.isdir(dpath):
+                for fn in sorted(os.listdir(dpath)):
+                    low = fn.lower()
+                    if "referee" in low:
+                        continue
+                    if low.endswith((".png", ".jpg", ".jpeg", ".webp")):
+                        return os.path.join(dpath, fn)
+        return None
 
     def _load_sheet(self) -> None:
         path = self._find_sheet_path()
@@ -203,12 +206,18 @@ class _NeoGeoSpriteBank:
         rgba.blit(raw, (0, 0))
         self._flood_remove_white_bg(rgba)
 
-        raw_poses = self._extract_pose_components(rgba)
+        raw_poses = self._extract_components(rgba, expected_count=6)
         if len(raw_poses) < 2:
-            # Fallback to 6 equal segments if sheet has unusual layout
             seg_w = w / 6.0
             raw_poses = [
-                rgba.subsurface(pygame.Rect(int(i * seg_w), 0, max(1, int((i + 1) * seg_w) - int(i * seg_w)), h)).copy()
+                rgba.subsurface(
+                    pygame.Rect(
+                        int(i * seg_w),
+                        0,
+                        max(1, int((i + 1) * seg_w) - int(i * seg_w)),
+                        h,
+                    )
+                ).copy()
                 for i in range(6)
             ]
 
@@ -217,7 +226,11 @@ class _NeoGeoSpriteBank:
 
         for idx, cropped in enumerate(raw_poses):
             bbox = cropped.get_bounding_rect(min_alpha=24)
-            inner = cropped.subsurface(bbox).copy() if (bbox.width > 4 and bbox.height > 4) else cropped
+            inner = (
+                cropped.subsurface(bbox).copy()
+                if (bbox.width > 4 and bbox.height > 4)
+                else cropped
+            )
             pad = 6
             padded = pygame.Surface(
                 (inner.get_width() + pad * 2, inner.get_height() + pad * 2),
@@ -297,7 +310,97 @@ class _NeoGeoSpriteBank:
         return base
 
 
+class _RefereeSpriteBank(_BaseComponentSpriteBank):
+    """Loads and segments the traditional Montenegrin attire referee sprite sheet."""
+
+    def __init__(self) -> None:
+        self.poses: list[pygame.Surface] = []
+        self._loaded = False
+        self._load_sheet()
+
+    def _find_referee_path(self) -> str | None:
+        candidates = [
+            "assets/sprites/referee",
+            "assets/sprite/referee",
+            "assets/sprites/sudija",
+            "assets/sprite/sudija",
+        ]
+        for stem in candidates:
+            for ext in (".png", ".jpg", ".jpeg", ".webp"):
+                p = resource_path(stem + ext)
+                if os.path.isfile(p):
+                    return p
+        return None
+
+    def _load_sheet(self) -> None:
+        path = self._find_referee_path()
+        if not path:
+            return
+        try:
+            raw = pygame.image.load(path)
+        except pygame.error:
+            return
+
+        w, h = raw.get_size()
+        if w < 60 or h < 40:
+            return
+
+        rgba = pygame.Surface((w, h), pygame.SRCALPHA)
+        rgba.blit(raw, (0, 0))
+        self._flood_remove_white_bg(rgba)
+
+        raw_poses = self._extract_components(rgba, expected_count=4)
+        if len(raw_poses) < 2:
+            seg_w = w / 4.0
+            raw_poses = [
+                rgba.subsurface(
+                    pygame.Rect(
+                        int(i * seg_w),
+                        0,
+                        max(1, int((i + 1) * seg_w) - int(i * seg_w)),
+                        h,
+                    )
+                ).copy()
+                for i in range(4)
+            ]
+
+        idle_h = float(max(1, raw_poses[0].get_height()))
+        base_scale = 148.0 / idle_h
+
+        for idx, cropped in enumerate(raw_poses):
+            bbox = cropped.get_bounding_rect(min_alpha=24)
+            inner = (
+                cropped.subsurface(bbox).copy()
+                if (bbox.width > 4 and bbox.height > 4)
+                else cropped
+            )
+            pad = 6
+            padded = pygame.Surface(
+                (inner.get_width() + pad * 2, inner.get_height() + pad * 2),
+                pygame.SRCALPHA,
+            )
+            padded.blit(inner, (pad, pad))
+
+            cw, ch = padded.get_size()
+            scale = base_scale * (0.94 if idx == REF_POSE_FULL_POINT else 1.0)
+            new_w = max(20, int(round(cw * scale)))
+            new_h = max(28, int(round(ch * scale)))
+
+            fit = min(1.0, 174.0 / float(new_h), 210.0 / float(new_w))
+            final_w = max(20, int(round(new_w * fit)))
+            final_h = max(28, int(round(new_h * fit)))
+            self.poses.append(pygame.transform.smoothscale(padded, (final_w, final_h)))
+
+        self._loaded = len(self.poses) >= 2
+
+    def get_pose(self, pose_idx: int) -> pygame.Surface | None:
+        if not self._loaded or not self.poses:
+            return None
+        return self.poses[min(pose_idx, len(self.poses) - 1)]
+
+
 _BANK: _NeoGeoSpriteBank | None = None
+_REF_BANK: _RefereeSpriteBank | None = None
 
 
 def _get_bank() -> _NeoGeoSpriteBank:
@@ -305,6 +408,13 @@ def _get_bank() -> _NeoGeoSpriteBank:
     if _BANK is None:
         _BANK = _NeoGeoSpriteBank()
     return _BANK
+
+
+def _get_referee_bank() -> _RefereeSpriteBank:
+    global _REF_BANK
+    if _REF_BANK is None:
+        _REF_BANK = _RefereeSpriteBank()
+    return _REF_BANK
 
 
 def _select_pose_index(f: Fighter) -> int:
@@ -325,6 +435,18 @@ def _select_pose_index(f: Fighter) -> int:
     return POSE_STANCE
 
 
+def _select_referee_pose(call_state: str, callout_text: str) -> int:
+    st = (call_state or "").upper()
+    txt = (callout_text or "").upper()
+    if "HALF" in st or "0.5" in txt:
+        return REF_POSE_HALF_POINT
+    if st in ("FULL_POINT", "WINNER") or "FULL" in st or "WIN" in txt or "IPPON" in txt:
+        return REF_POSE_FULL_POINT
+    if st in ("BEGIN", "FIGHT", "STOP") or "FIGHT" in txt or "STOP" in txt:
+        return REF_POSE_SPREAD
+    return REF_POSE_IDLE
+
+
 def render_referee_hd(
     target: pygame.Surface,
     x: int,
@@ -335,6 +457,33 @@ def render_referee_hd(
     elapsed: float,
     font_small: pygame.font.Font,
 ) -> None:
+    ref_bank = _get_referee_bank()
+    pose_idx = _select_referee_pose(call_state, callout_text)
+    pose_surf = ref_bank.get_pose(pose_idx)
+
+    if pose_surf is not None:
+        sh_surf = pygame.Surface((64, 12), pygame.SRCALPHA)
+        pygame.draw.ellipse(sh_surf, (10, 10, 16, 145), (0, 0, 64, 12))
+        target.blit(sh_surf, (x - 32, y - 5))
+
+        bob = int(math.sin(elapsed * 4.5) * 1.5)
+        flipped = pygame.transform.flip(pose_surf, gaze_dir < 0, False)
+        rect = flipped.get_rect(midbottom=(x, y + bob))
+        target.blit(flipped, rect.topleft)
+
+        if callout_text:
+            outline = PALETTE["outline"]
+            lbl = font_small.render(callout_text, True, (20, 18, 26))
+            bw = lbl.get_width() + 20
+            bh = 28
+            bx = x - bw // 2
+            by = rect.top - 34
+            pygame.draw.rect(target, (255, 248, 224), (bx, by, bw, bh), border_radius=6)
+            pygame.draw.rect(target, outline, (bx, by, bw, bh), 2, border_radius=6)
+            target.blit(lbl, (bx + 10, by + 4))
+        return
+
+    # Fallback procedural referee in traditional Montenegrin attire
     outline = PALETTE["outline"]
     vest = PALETTE["ref_vest"]
     gold = PALETTE["ref_gold"]

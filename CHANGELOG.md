@@ -2,11 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.8] - 2026-12-06
+### Added
+- **Traditional Montenegrin Referee Sprite Bank (`sprites.py`):** Added `_RefereeSpriteBank` (`assets/sprites/referee.png`) with 4 poses (`IDLE`, `HALF_POINT`, `FULL_POINT`/`WINNER`, `SPREAD`), `gaze_dir` horizontal flipping, and traditional Montenegrin attire vector fallback.
+- **Full AI Reconstruction Blueprint in `CONTEXT.md`:** Documented complete module map, physics constants, full `MOVES` frame data table, sprite segmentation and recoloring algorithms, bonus round/audio/gamepad subsystems, and test/build commands.
+- **Documentation Audit (`README.md`, `MANUAL.md`, `config.py`, `sprites.py`):** Audited and synchronized all image paths (`docs/screenshots/`, `docs/diagrams/`, `docs/sliced_poses/`), controls, scoring rules, and version metadata (`0.9.8`).
+
 ## [0.9.7] - 2026-12-06
 ### Added
-- Updated `CONTEXT.md`, `README.md`, `MANUAL.md`, `config.py`, and `sprites.py` to version `0.9.7`.
-- Added embedded architecture, sprite animation/recoloring concept, and audio pipeline diagrams (`docs/diagrams/architecture.png`, `docs/diagrams/sprite_animation_concept.png`, `docs/diagrams/audio_pipeline.png`) alongside gameplay screenshots (`docs/screenshots/`) and sliced poses (`docs/sliced_poses/`).
-
-## [0.9.6] - 2026-12-05
-### Fixed
-- Connected-component pose segmentation (`sprites.py`) eliminating neighbor bleed on poses 01, 02, 03, and 04 while keeping full extended limbs intact.
+- Initial `0.9.7` documentation update and audio pipeline diagram.
