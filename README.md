@@ -26,5 +26,8 @@ For full controls, move lists, and mode guides, see [`MANUAL.md`](MANUAL.md). Fo
 * **Stage-Specific Fighters & Attire:** Dedicated male and female characters per Montenegrin stage, featuring distinct martial arts outfits and regional traditional attire.
 * **Expanded Roster & Modes:** Additional character variations, deeper AI personalities, and optional tournament modifiers.
 
+## AI & Tooling Disclosure
+Generative AI (**Gemini**) was used as a collaborative development aid during prototyping, visual asset generation (16-bit stage backdrops and fighter sprite sheets), code iteration, test writing, and documentation drafting, with all code, assets, and tests reviewed and verified on the target setup.
+
 ## License
 MIT License (`LICENSE`).
