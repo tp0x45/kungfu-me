@@ -37,6 +37,10 @@ class Fighter:
         belt_color: tuple[int, int, int],
         is_ai: bool = False,
         difficulty: str = "BROWN BELT",
+        gender: str = "M",
+        hair_style: str = "black",
+        body_scale: float = 1.0,
+        ai_style: dict[str, float] | None = None,
     ) -> None:
         self.name = name
         self.spawn_x = x
@@ -48,6 +52,10 @@ class Fighter:
         self.belt_color = belt_color
         self.is_ai = is_ai
         self.difficulty = difficulty
+        self.gender = gender
+        self.hair_style = hair_style
+        self.body_scale = body_scale
+        self.ai_style = ai_style or {}
 
         self.score: float = 0.0
         self.wins: int = 0
@@ -70,6 +78,29 @@ class Fighter:
 
         self.ai_timer: float = 0.0
         self.ai_intent: str = "IDLE"
+
+
+    def apply_profile(
+        self,
+        name: str | None = None,
+        gender: str = "M",
+        hair_style: str = "black",
+        body_scale: float = 1.0,
+        outfit: dict | None = None,
+        ai_style: dict[str, float] | None = None,
+    ) -> None:
+        if name is not None:
+            self.name = name
+        self.gender = gender
+        self.hair_style = hair_style
+        self.body_scale = body_scale
+        self.ai_style = ai_style or {}
+        if outfit is not None:
+            self.suit_color = outfit["suit"]
+            self.shade_color = outfit["shade"]
+            self.highlight_color = outfit["highlight"]
+            self.stripe_color = outfit["stripe"]
+            self.belt_color = outfit["belt"]
 
     def reset_position(self) -> None:
         self.x = self.spawn_x
@@ -293,7 +324,14 @@ class Fighter:
         return None
 
     def think_ai(self, dt: float, opponent: "Fighter") -> dict[str, bool]:
-        cfg = DIFFICULTY_LEVELS.get(self.difficulty, DIFFICULTY_LEVELS["BROWN BELT"])
+        base_cfg = DIFFICULTY_LEVELS.get(self.difficulty, DIFFICULTY_LEVELS["BROWN BELT"])
+        style = self.ai_style or {}
+        cfg = {
+            "reaction_time": base_cfg["reaction_time"],
+            "block_chance": max(0.05, min(0.95, base_cfg["block_chance"] * style.get("block_mult", 1.0))),
+            "aggression": max(0.05, min(0.95, base_cfg["aggression"] * style.get("aggression_mult", 1.0))),
+            "preferred_range": max(84, base_cfg["preferred_range"] + int(style.get("range_delta", 0))),
+        }
         self.ai_timer -= dt
         dist = abs(opponent.x - self.x)
 

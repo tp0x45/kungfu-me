@@ -1,7 +1,7 @@
 """
 16-bit Neo-Geo sprite sheet slicer, connected-component cleaner, palette
 recolorer, and edge-safe renderer for fighters and the traditional Montenegrin
-referee in KungFu Montenegro (v0.9.9).
+referee in KungFu Montenegro (v0.9.10).
 
 Uses alpha-aware surface operations so per-pixel transparency is never replaced
 by an opaque black rectangle when sprites move or recolor.
@@ -41,6 +41,36 @@ POSE_Y_OFFSET: dict[int, int] = {
 
 class _BaseComponentSpriteBank:
     """Alpha-safe background removal and connected-component pose slicer."""
+
+    @staticmethod
+    def _cache_dir() -> str:
+        d = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".sprite_cache")
+        os.makedirs(d, exist_ok=True)
+        return d
+
+    @classmethod
+    def _load_cached_poses(cls, sheet_path: str, prefix: str, expected_count: int) -> list[pygame.Surface] | None:
+        try:
+            st = os.stat(sheet_path)
+            tag = f"{prefix}_{st.st_size}_{int(st.st_mtime)}"
+            cdir = cls._cache_dir()
+            paths = [os.path.join(cdir, f"{tag}_{i}.png") for i in range(expected_count)]
+            if not all(os.path.isfile(p) for p in paths):
+                return None
+            return [pygame.image.load(p).convert_alpha() if pygame.display.get_surface() else pygame.image.load(p) for p in paths]
+        except Exception:
+            return None
+
+    @classmethod
+    def _save_cached_poses(cls, sheet_path: str, prefix: str, poses: list[pygame.Surface]) -> None:
+        try:
+            st = os.stat(sheet_path)
+            tag = f"{prefix}_{st.st_size}_{int(st.st_mtime)}"
+            cdir = cls._cache_dir()
+            for i, surf in enumerate(poses):
+                pygame.image.save(surf, os.path.join(cdir, f"{tag}_{i}.png"))
+        except Exception:
+            pass
 
     @staticmethod
     def _flood_remove_white_bg(surf: pygame.Surface, threshold: int = 235) -> None:
@@ -167,7 +197,7 @@ class _NeoGeoSpriteBank(_BaseComponentSpriteBank):
     def __init__(self) -> None:
         self.poses: list[pygame.Surface] = []
         self._recolor_cache: dict[
-            tuple[int, tuple[int, int, int], tuple[int, int, int], bool],
+            tuple[int, tuple[int, int, int], tuple[int, int, int], str, float],
             pygame.Surface,
         ] = {}
         self._loaded = False
@@ -200,6 +230,11 @@ class _NeoGeoSpriteBank(_BaseComponentSpriteBank):
     def _load_sheet(self) -> None:
         path = self._find_sheet_path()
         if not path:
+            return
+        cached = self._load_cached_poses(path, "fighter", 6)
+        if cached:
+            self.poses = cached
+            self._loaded = len(self.poses) >= 2
             return
         try:
             raw = pygame.image.load(path)
@@ -262,6 +297,8 @@ class _NeoGeoSpriteBank(_BaseComponentSpriteBank):
             self.poses.append(pygame.transform.smoothscale(padded, (final_w, final_h)))
 
         self._loaded = len(self.poses) >= 2
+        if self._loaded:
+            self._save_cached_poses(path, "fighter", self.poses)
 
     def get_pose(
         self,
@@ -269,58 +306,72 @@ class _NeoGeoSpriteBank(_BaseComponentSpriteBank):
         suit_col: tuple[int, int, int],
         shade_col: tuple[int, int, int],
         auburn_hair: bool = False,
+        hair_style: str | None = None,
+        body_scale: float = 1.0,
     ) -> pygame.Surface | None:
         if not self._loaded:
             return None
         idx = min(pose_idx, len(self.poses) - 1)
-        key = (idx, suit_col, shade_col, auburn_hair)
+        resolved_hair = (hair_style or ("auburn" if auburn_hair else "black")).lower()
+        scale_key = round(float(body_scale), 2)
+        key = (idx, suit_col, shade_col, resolved_hair, scale_key)
         if key in self._recolor_cache:
             return self._recolor_cache[key]
+
+        hair_palettes: dict[str, tuple[int, int, int]] = {
+            "auburn": (146, 68, 30),
+            "chestnut": (118, 62, 34),
+            "silver": (196, 202, 214),
+        }
+        hair_rgb = hair_palettes.get(resolved_hair)
 
         base = self.poses[idx].copy()
         is_default_yellow = (
             suit_col[0] > 215 and suit_col[1] > 175 and suit_col[2] < 60
         )
-        if is_default_yellow and not auburn_hair:
-            self._recolor_cache[key] = base
-            return base
 
-        # Preserve per-pixel alpha channel explicitly using Surface.copy() + set_at()
-        # so transparent pixels around extended limbs never turn black.
-        out = pygame.Surface(base.get_size(), pygame.SRCALPHA)
-        w, h = base.get_size()
-        for y in range(h):
-            for x in range(w):
-                px = base.get_at((x, y))
-                if px.a < 24:
-                    out.set_at((x, y), (0, 0, 0, 0))
-                    continue
+        if is_default_yellow and hair_rgb is None:
+            out = base
+        else:
+            out = pygame.Surface(base.get_size(), pygame.SRCALPHA)
+            w, h = base.get_size()
+            for y in range(h):
+                for x in range(w):
+                    px = base.get_at((x, y))
+                    if px.a < 24:
+                        out.set_at((x, y), (0, 0, 0, 0))
+                        continue
 
-                r, g, b, a = px.r, px.g, px.b, px.a
-                if not is_default_yellow and r > 155 and g > 115 and b < 95:
-                    lum = min(1.25, max(0.45, g / 205.0))
-                    if lum < 0.78:
-                        nr = min(255, int(shade_col[0] * (lum / 0.75)))
-                        ng = min(255, int(shade_col[1] * (lum / 0.75)))
-                        nb = min(255, int(shade_col[2] * (lum / 0.75)))
-                    else:
-                        nr = min(255, int(suit_col[0] * lum))
-                        ng = min(255, int(suit_col[1] * lum))
-                        nb = min(255, int(suit_col[2] * lum))
-                    out.set_at((x, y), (nr, ng, nb, a))
-                elif auburn_hair and r < 68 and g < 64 and b < 72:
-                    in_head_band = y < int(h * 0.30)
-                    in_beard_band = int(h * 0.14) <= y <= int(h * 0.27)
-                    if in_head_band or in_beard_band:
-                        bright = max(0.55, (r + g + b) / 90.0)
-                        nr = min(255, int(146 * bright))
-                        ng = min(255, int(68 * bright))
-                        nb = min(255, int(30 * bright))
+                    r, g, b, a = px.r, px.g, px.b, px.a
+                    if not is_default_yellow and r > 155 and g > 115 and b < 95:
+                        lum = min(1.25, max(0.45, g / 205.0))
+                        if lum < 0.78:
+                            nr = min(255, int(shade_col[0] * (lum / 0.75)))
+                            ng = min(255, int(shade_col[1] * (lum / 0.75)))
+                            nb = min(255, int(shade_col[2] * (lum / 0.75)))
+                        else:
+                            nr = min(255, int(suit_col[0] * lum))
+                            ng = min(255, int(suit_col[1] * lum))
+                            nb = min(255, int(suit_col[2] * lum))
                         out.set_at((x, y), (nr, ng, nb, a))
+                    elif hair_rgb is not None and r < 68 and g < 64 and b < 72:
+                        in_head_band = y < int(h * 0.30)
+                        in_beard_band = int(h * 0.14) <= y <= int(h * 0.27)
+                        if in_head_band or in_beard_band:
+                            bright = max(0.55, (r + g + b) / 90.0)
+                            nr = min(255, int(hair_rgb[0] * bright))
+                            ng = min(255, int(hair_rgb[1] * bright))
+                            nb = min(255, int(hair_rgb[2] * bright))
+                            out.set_at((x, y), (nr, ng, nb, a))
+                        else:
+                            out.set_at((x, y), (r, g, b, a))
                     else:
                         out.set_at((x, y), (r, g, b, a))
-                else:
-                    out.set_at((x, y), (r, g, b, a))
+
+        if abs(scale_key - 1.0) >= 0.01:
+            sw = max(24, int(round(out.get_width() * scale_key)))
+            sh = max(32, int(round(out.get_height() * scale_key)))
+            out = pygame.transform.smoothscale(out, (sw, sh))
 
         self._recolor_cache[key] = out
         return out
@@ -351,6 +402,11 @@ class _RefereeSpriteBank(_BaseComponentSpriteBank):
     def _load_sheet(self) -> None:
         path = self._find_referee_path()
         if not path:
+            return
+        cached = self._load_cached_poses(path, "referee", 4)
+        if cached:
+            self.poses = cached
+            self._loaded = len(self.poses) >= 2
             return
         try:
             raw = pygame.image.load(path)
@@ -408,6 +464,8 @@ class _RefereeSpriteBank(_BaseComponentSpriteBank):
             self.poses.append(pygame.transform.smoothscale(padded, (final_w, final_h)))
 
         self._loaded = len(self.poses) >= 2
+        if self._loaded:
+            self._save_cached_poses(path, "referee", self.poses)
 
     def get_pose(self, pose_idx: int) -> pygame.Surface | None:
         if not self._loaded or not self.poses:
@@ -582,8 +640,17 @@ def render_fighter_hd(
 ) -> None:
     bank = _get_bank()
     pose_idx = _select_pose_index(f)
-    use_auburn = bool(f.is_ai or "P2" in f.name.upper())
-    pose_surf = bank.get_pose(pose_idx, f.suit_color, f.shade_color, auburn_hair=use_auburn)
+    hair_style = getattr(f, "hair_style", None)
+    if not hair_style:
+        hair_style = "auburn" if (f.is_ai or "P2" in f.name.upper()) else "black"
+    body_scale = float(getattr(f, "body_scale", 1.0))
+    pose_surf = bank.get_pose(
+        pose_idx,
+        f.suit_color,
+        f.shade_color,
+        hair_style=hair_style,
+        body_scale=body_scale,
+    )
 
     if pose_surf is not None:
         strike_reverse = bool(

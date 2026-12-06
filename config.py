@@ -1,6 +1,7 @@
 """
 Configuration, constants, resource path resolver, palettes, fighter outfits,
-Montenegrin stages, belt progression, and IK-style move definitions (v0.9.9).
+selectable characters, diverse opponent profiles, 8 Montenegrin stages,
+belt progression, and IK-style move definitions (v0.9.10).
 """
 
 import os
@@ -9,7 +10,7 @@ import sys
 REPO_NAME = "kungfu-me"
 GAME_TITLE = "KUNGFU MONTENEGRO"
 GAME_SUBTITLE = "16-BIT NEO-GEO ARCADE MARTIAL ARTS DUEL"
-VERSION = "0.9.9"
+VERSION = "0.9.10"
 
 
 def resource_path(relative_path: str) -> str:
@@ -46,6 +47,23 @@ BONUS_ROUND_SECONDS = 25.0
 
 AUDIO_MODES = ["SFX + MUSIC", "SFX ONLY", "MUTED"]
 
+PLAYER_CHARACTERS = [
+    {
+        "name": "LEE (P1)",
+        "label": "LEE [M]",
+        "gender": "M",
+        "hair_style": "black",
+        "body_scale": 1.0,
+    },
+    {
+        "name": "JELENA (P1)",
+        "label": "JELENA [F]",
+        "gender": "F",
+        "hair_style": "chestnut",
+        "body_scale": 0.96,
+    },
+]
+
 FIGHTER_OUTFITS = [
     {
         "name": "DRAGON YELLOW",
@@ -78,6 +96,14 @@ FIGHTER_OUTFITS = [
         "highlight": (90, 96, 118),
         "stripe": (214, 44, 52),
         "belt": (214, 44, 52),
+    },
+    {
+        "name": "CRIMSON MONTENEGRO",
+        "suit": (184, 38, 46),
+        "shade": (114, 22, 28),
+        "highlight": (240, 102, 108),
+        "stripe": (244, 200, 24),
+        "belt": (244, 200, 24),
     },
 ]
 
@@ -137,6 +163,54 @@ STAGES = [
         "floor_trim": (68, 78, 102),
         "reflection_alpha": 58,
     },
+    {
+        "id": "KOTOR",
+        "asset_stem": "stage_5_kotor",
+        "name": "BOKA KOTORSKA - KOTOR BAY & WALLS",
+        "short_name": "KOTOR BAY",
+        "sky_top": (14, 34, 68),
+        "sky_mid": (46, 86, 134),
+        "sky_low": (184, 198, 214),
+        "floor_base": (68, 66, 62),
+        "floor_trim": (128, 122, 112),
+        "reflection_alpha": 44,
+    },
+    {
+        "id": "ULCINJ",
+        "asset_stem": "stage_6_ulcinj",
+        "name": "ULCINJ - OLD TOWN & ADA BOJANA",
+        "short_name": "ULCINJ COAST",
+        "sky_top": (24, 38, 86),
+        "sky_mid": (128, 78, 92),
+        "sky_low": (244, 162, 88),
+        "floor_base": (88, 68, 46),
+        "floor_trim": (154, 122, 82),
+        "reflection_alpha": 40,
+    },
+    {
+        "id": "LOVCEN",
+        "asset_stem": "stage_7_lovcen",
+        "name": "LOVCEN & CETINJE - KARST RIDGE",
+        "short_name": "LOVCEN / CETINJE",
+        "sky_top": (18, 26, 54),
+        "sky_mid": (68, 82, 118),
+        "sky_low": (182, 174, 168),
+        "floor_base": (72, 74, 78),
+        "floor_trim": (132, 134, 138),
+        "reflection_alpha": 34,
+    },
+    {
+        "id": "PROKLETIJE",
+        "asset_stem": "stage_8_prokletije",
+        "name": "PROKLETIJE & KOMOVI - ALPINE PEAKS",
+        "short_name": "PROKLETIJE",
+        "sky_top": (10, 18, 44),
+        "sky_mid": (32, 58, 96),
+        "sky_low": (138, 176, 206),
+        "floor_base": (42, 54, 48),
+        "floor_trim": (84, 108, 92),
+        "reflection_alpha": 36,
+    },
 ]
 
 DIFFICULTY_LEVELS = {
@@ -146,11 +220,74 @@ DIFFICULTY_LEVELS = {
 }
 
 TOUR_LADDER = [
-    {"stage_idx": 0, "belt": "WHITE BELT", "cpu_name": "BOJAN (BAR)"},
-    {"stage_idx": 1, "belt": "BROWN BELT", "cpu_name": "NIKOLA (ZETA)"},
-    {"stage_idx": 2, "belt": "BLACK BELT", "cpu_name": "VUK (DURMITOR)"},
-    {"stage_idx": 3, "belt": "BLACK BELT", "cpu_name": "MASTER MARKO (PG)"},
+    {
+        "stage_idx": 0,
+        "belt": "WHITE BELT",
+        "cpu_name": "BOJAN (BAR)",
+        "gender": "M",
+        "hair_style": "auburn",
+        "body_scale": 1.0,
+        "outfit_idx": 1,
+        "ai_style": {"aggression_mult": 0.95, "block_mult": 0.95, "range_delta": 6},
+    },
+    {
+        "stage_idx": 1,
+        "belt": "BROWN BELT",
+        "cpu_name": "MILENA (ZETA)",
+        "gender": "F",
+        "hair_style": "chestnut",
+        "body_scale": 0.96,
+        "outfit_idx": 2,
+        "ai_style": {"aggression_mult": 1.05, "block_mult": 1.12, "range_delta": -4},
+    },
+    {
+        "stage_idx": 2,
+        "belt": "BLACK BELT",
+        "cpu_name": "VUK (DURMITOR)",
+        "gender": "M",
+        "hair_style": "silver",
+        "body_scale": 1.03,
+        "outfit_idx": 3,
+        "ai_style": {"aggression_mult": 1.12, "block_mult": 1.0, "range_delta": -8},
+    },
+    {
+        "stage_idx": 3,
+        "belt": "BLACK BELT",
+        "cpu_name": "MASTER MARKO (PG)",
+        "gender": "M",
+        "hair_style": "black",
+        "body_scale": 1.0,
+        "outfit_idx": 4,
+        "ai_style": {"aggression_mult": 1.08, "block_mult": 1.10, "range_delta": -4},
+    },
 ]
+
+SINGLE_DUEL_PROFILES = {
+    "WHITE BELT": {
+        "cpu_name": "BOJAN (WHITE)",
+        "gender": "M",
+        "hair_style": "auburn",
+        "body_scale": 1.0,
+        "outfit_idx": 1,
+        "ai_style": {"aggression_mult": 1.0, "block_mult": 1.0, "range_delta": 0},
+    },
+    "BROWN BELT": {
+        "cpu_name": "MILENA (BROWN)",
+        "gender": "F",
+        "hair_style": "chestnut",
+        "body_scale": 0.96,
+        "outfit_idx": 2,
+        "ai_style": {"aggression_mult": 1.04, "block_mult": 1.08, "range_delta": -4},
+    },
+    "BLACK BELT": {
+        "cpu_name": "VUK (BLACK)",
+        "gender": "M",
+        "hair_style": "silver",
+        "body_scale": 1.02,
+        "outfit_idx": 3,
+        "ai_style": {"aggression_mult": 1.10, "block_mult": 1.05, "range_delta": -6},
+    },
+}
 
 PALETTE = {
     "hud_bg": (12, 12, 24),

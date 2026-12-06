@@ -12,6 +12,8 @@ import pygame
 
 from audio import RetroSoundEngine
 from bonus import BonusBallChallenge
+from practice import PracticeSession
+from sprites import preload_sprites
 from config import (
     BASE_WIDTH,
     BELT_RANKS,
@@ -21,8 +23,10 @@ from config import (
     GAME_TITLE,
     MOVES,
     PALETTE,
+    PLAYER_CHARACTERS,
     POINTS_TO_WIN,
     ROUND_TIME_SECONDS,
+    SINGLE_DUEL_PROFILES,
     STAGES,
     TOUR_LADDER,
     WINDOW_RESOLUTIONS,
@@ -52,6 +56,10 @@ class KungFuMontenegroGame:
         self.gamepads = GamepadManager()
         self.renderer = ArcadeRenderer()
         self.bonus = BonusBallChallenge()
+        self.practice: PracticeSession | None = None
+        self.is_practice_mode = False
+        if not headless:
+            preload_sprites()
 
         self.state = "MENU"
         self.menu_options = [
@@ -61,9 +69,11 @@ class KungFuMontenegroGame:
             "1P SINGLE DUEL - BLACK BELT",
             "2P LOCAL DUEL (ARROWS / PAD vs WASD)",
             "BONUS ROUND: IK+ BALL DEFLECT",
+            "PRACTICE / INTERACTIVE TUTORIAL",
         ]
         self.menu_index = 0
         self.outfit_index = 0
+        self.char_index = 0
         self.mode_label = "1P TOUR"
         self.is_tour_mode = False
         self.tour_step = 0
@@ -108,6 +118,28 @@ class KungFuMontenegroGame:
         self.screen = pygame.display.set_mode(WINDOW_RESOLUTIONS[self.res_index])
         self.sound.play("menu")
 
+    def cycle_p1_character(self) -> None:
+        self.char_index = (self.char_index + 1) % len(PLAYER_CHARACTERS)
+        ch = PLAYER_CHARACTERS[self.char_index]
+        self.p1.apply_profile(
+            name=ch["name"],
+            gender=ch["gender"],
+            hair_style=ch["hair_style"],
+            body_scale=ch["body_scale"],
+        )
+        self.sound.play("menu")
+
+    def _apply_opponent_profile(self, profile: dict) -> None:
+        outfit = FIGHTER_OUTFITS[profile.get("outfit_idx", 1) % len(FIGHTER_OUTFITS)]
+        self.p2.apply_profile(
+            name=profile.get("cpu_name", self.p2.name),
+            gender=profile.get("gender", "M"),
+            hair_style=profile.get("hair_style", "auburn"),
+            body_scale=profile.get("body_scale", 1.0),
+            outfit=outfit,
+            ai_style=profile.get("ai_style"),
+        )
+
     def cycle_p1_outfit(self) -> None:
         self.outfit_index = (self.outfit_index + 1) % len(FIGHTER_OUTFITS)
         o = FIGHTER_OUTFITS[self.outfit_index]
@@ -132,7 +164,7 @@ class KungFuMontenegroGame:
         self.p2.reset_match()
         self.p2.is_ai = True
         self.p2.difficulty = entry["belt"]
-        self.p2.name = entry["cpu_name"]
+        self._apply_opponent_profile(entry)
         self.mode_label = f"TOUR {step + 1}/{len(TOUR_LADDER)}"
         self.round_timer = ROUND_TIME_SECONDS
         self.state = "FIGHT"
@@ -166,18 +198,43 @@ class KungFuMontenegroGame:
         o = FIGHTER_OUTFITS[self.outfit_index]
         if option_idx == 0:
             self.is_tour_mode = True
+            self.is_practice_mode = False
+            self.practice = None
             self.tour_step = 0
             self._configure_tour_stage(0)
             self.sound.start_music()
             return
 
         if option_idx == 5:
+            self.is_practice_mode = False
+            self.practice = None
             self.p1_belt_name = ""
             self.p1.belt_color = o["belt"]
             self.start_bonus_round(from_tour=False)
             return
 
+        if option_idx == 6:
+            self.is_tour_mode = False
+            self.is_practice_mode = True
+            self.practice = PracticeSession(tutorial_enabled=True)
+            self.p1_belt_name = ""
+            self.p1.belt_color = o["belt"]
+            self.p1.reset_match()
+            self.p2.reset_match()
+            self.p2.is_ai = False
+            self.p2.name = "TRAINING DUMMY"
+            self.mode_label = "PRACTICE"
+            self.round_timer = ROUND_TIME_SECONDS
+            self.state = "FIGHT"
+            self.renderer.show_banner("PRACTICE DOJO", "[T] TUTORIAL / FREE   [N] NEXT DRILL", 1.5)
+            self.renderer.set_referee_call("IDLE", "TRAIN!", 1.0)
+            self.sound.play("gong")
+            self.sound.start_music()
+            return
+
         self.is_tour_mode = False
+        self.is_practice_mode = False
+        self.practice = None
         self.p1_belt_name = ""
         self.p1.belt_color = o["belt"]
         self.p1.reset_match()
@@ -185,13 +242,22 @@ class KungFuMontenegroGame:
 
         if option_idx == 4:
             self.p2.is_ai = False
-            self.p2.name = "MARKO (P2)"
+            self._apply_opponent_profile(
+                {
+                    "cpu_name": "MARKO (P2)",
+                    "gender": "M",
+                    "hair_style": "auburn",
+                    "body_scale": 1.0,
+                    "outfit_idx": 1,
+                }
+            )
             self.mode_label = "2P LOCAL DUEL"
         else:
             belt = list(DIFFICULTY_LEVELS.keys())[option_idx - 1]
             self.p2.is_ai = True
             self.p2.difficulty = belt
-            self.p2.name = f"CPU ({belt.split()[0]})"
+            prof = SINGLE_DUEL_PROFILES.get(belt, {"cpu_name": f"CPU ({belt.split()[0]})", "outfit_idx": 1})
+            self._apply_opponent_profile(prof)
             self.mode_label = f"1P - {belt}"
 
         self.round_timer = ROUND_TIME_SECONDS
@@ -331,7 +397,10 @@ class KungFuMontenegroGame:
                     )
                     self.hitstop_timer = 0.055 if is_heavy else 0.035
 
-                    if attacker.score >= POINTS_TO_WIN:
+                    if self.is_practice_mode and self.practice is not None:
+                        if attacker is self.p1:
+                            self.practice.record_player_action(move_key, attacker.state, True)
+                    elif attacker.score >= POINTS_TO_WIN:
                         self._handle_match_winner(attacker is self.p1)
                     elif is_heavy:
                         self.state = "POINT_PAUSE"
@@ -408,7 +477,10 @@ class KungFuMontenegroGame:
             self.hitstop_timer -= dt
             return
 
-        self.round_timer -= dt
+        if self.is_practice_mode:
+            self.round_timer = ROUND_TIME_SECONDS
+        else:
+            self.round_timer -= dt
         if self.round_timer <= 0:
             self.round_timer = 0.0
             if self.p1.score != self.p2.score:
@@ -423,7 +495,10 @@ class KungFuMontenegroGame:
 
         keys = pygame.key.get_pressed()
         c1 = self._read_p1_controls(keys)
-        c2 = self.p2.think_ai(dt, self.p1) if self.p2.is_ai else self._read_p2_controls(keys)
+        if self.is_practice_mode:
+            c2 = {"left": False, "right": False, "up": False, "down": False, "punch": False, "kick": False}
+        else:
+            c2 = self.p2.think_ai(dt, self.p1) if self.p2.is_ai else self._read_p2_controls(keys)
 
         was_p1_air = not self.p1.on_ground
         was_p2_air = not self.p2.on_ground
@@ -443,6 +518,10 @@ class KungFuMontenegroGame:
         if was_p2_air and self.p2.on_ground:
             self.renderer.spawn_dust(self.p2.x, self.p2.y)
 
+        if self.is_practice_mode and self.practice is not None:
+            if self.p1.state == "FLIP":
+                self.practice.record_player_action(None, "FLIP", False)
+            self.practice.update(dt, self.p1, self.p2)
         self.resolve_combat()
 
     def handle_events(self) -> None:
@@ -469,6 +548,8 @@ class KungFuMontenegroGame:
                 elif self.state == "MENU":
                     if event.key == pygame.K_c:
                         self.cycle_p1_outfit()
+                    elif event.key == pygame.K_g:
+                        self.cycle_p1_character()
                     elif event.key in (pygame.K_UP, pygame.K_w):
                         self.menu_index = (self.menu_index - 1) % len(self.menu_options)
                         self.sound.play("menu")
@@ -492,6 +573,13 @@ class KungFuMontenegroGame:
                         self.sound.stop_music()
                     elif event.key == pygame.K_RETURN and self.state == "VICTORY":
                         self.start_match(self.menu_index)
+                    elif self.is_practice_mode and self.practice is not None:
+                        if event.key == pygame.K_t:
+                            self.practice.toggle_tutorial()
+                            self.sound.play("menu")
+                        elif event.key == pygame.K_n:
+                            self.practice.next_drill()
+                            self.sound.play("menu")
 
     def run(self) -> None:
         while self.running:
@@ -514,6 +602,7 @@ class KungFuMontenegroGame:
                     self.sound.mode_label,
                     outfit_name=outfit_name,
                     pad_label=self.gamepads.status_label,
+                    fighter_label=PLAYER_CHARACTERS[self.char_index]["label"],
                 )
             elif self.state == "BONUS":
                 self.renderer.render_bonus(
@@ -535,6 +624,7 @@ class KungFuMontenegroGame:
                     belt_name=self.p1_belt_name,
                     show_help=self.show_help,
                     show_hitboxes=self.show_hitboxes,
+                    practice_session=self.practice if self.is_practice_mode else None,
                 )
             pygame.display.flip()
 

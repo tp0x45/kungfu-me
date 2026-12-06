@@ -256,6 +256,59 @@ class ArcadeRenderer:
                 pygame.draw.rect(surf, bcol, (bx, by, bw, bh))
                 pygame.draw.rect(surf, (52, 60, 94), (bx, by, bw, bh), 2)
 
+        elif sid == "KOTOR":
+            # Steep fjord peaks of Boka Kotorska + bay water + stone fortress walls
+            fjord = [
+                (0, 474), (0, 170), (240, 230), (470, 390),
+                (670, 440), (880, 360), (1100, 195), (width, 150), (width, 474),
+            ]
+            pygame.draw.polygon(surf, (42, 54, 72), fjord)
+            pygame.draw.polygon(surf, (88, 86, 82), [(80, 474), (160, 380), (420, 415), (470, 474)])
+            for wy in range(474, FLOOR_Y):
+                t = (wy - 474) / float(FLOOR_Y - 474)
+                bc = self._lerp_color((28, 72, 114), (16, 44, 76), t)
+                pygame.draw.line(surf, bc, (0, wy), (width, wy))
+
+        elif sid == "ULCINJ":
+            # Warm southern Adriatic sunset + Old Town battlements + sandy coast
+            pygame.draw.circle(surf, (255, 196, 102), (960, 330), 82)
+            pygame.draw.polygon(surf, (78, 56, 52), [(0, 474), (0, 330), (290, 345), (360, 474)])
+            for bx in range(20, 280, 44):
+                pygame.draw.rect(surf, (96, 70, 62), (bx, 312, 24, 22))
+            for wy in range(474, FLOOR_Y):
+                t = (wy - 474) / float(FLOOR_Y - 474)
+                uc = self._lerp_color((52, 92, 126), (176, 134, 86), t)
+                pygame.draw.line(surf, uc, (0, wy), (width, wy))
+
+        elif sid == "LOVCEN":
+            # Karst mountain ridge + Njegos Mausoleum silhouette above Cetinje
+            karst = [
+                (0, 474), (150, 330), (380, 355), (640, 210),
+                (900, 340), (1120, 290), (width, 360), (width, 474),
+            ]
+            pygame.draw.polygon(surf, (86, 90, 102), karst)
+            pygame.draw.rect(surf, (58, 60, 70), (602, 182, 76, 32))
+            pygame.draw.polygon(surf, (66, 70, 82), [(594, 182), (640, 162), (686, 182)])
+            for wy in range(474, FLOOR_Y):
+                t = (wy - 474) / float(FLOOR_Y - 474)
+                kc = self._lerp_color((88, 92, 98), (62, 66, 72), t)
+                pygame.draw.line(surf, kc, (0, wy), (width, wy))
+
+        elif sid == "PROKLETIJE":
+            # Jagged limestone peaks of Prokletije & Komovi + pine valley
+            peaks = [
+                (0, 474), (120, 250), (260, 340), (410, 156),
+                (560, 310), (740, 148), (920, 318), (1110, 192),
+                (width, 280), (width, 474),
+            ]
+            pygame.draw.polygon(surf, (54, 68, 90), peaks)
+            pygame.draw.polygon(surf, (226, 236, 246), [(382, 198), (410, 156), (442, 202)])
+            pygame.draw.polygon(surf, (226, 236, 246), [(712, 196), (740, 148), (772, 198)])
+            for wy in range(474, FLOOR_Y):
+                t = (wy - 474) / float(FLOOR_Y - 474)
+                pc = self._lerp_color((32, 66, 52), (22, 46, 38), t)
+                pygame.draw.line(surf, pc, (0, wy), (width, wy))
+
         pygame.draw.rect(
             surf, st["floor_base"], (0, FLOOR_Y, width, BASE_HEIGHT - FLOOR_Y)
         )
@@ -336,6 +389,7 @@ class ArcadeRenderer:
         belt_name: str = "",
         show_help: bool = False,
         show_hitboxes: bool = False,
+        practice_session=None,
     ) -> None:
         self._draw_arena(p1, p2, elapsed)
 
@@ -389,6 +443,9 @@ class ArcadeRenderer:
                 )
                 box.blit(t2, (370 - t2.get_width() // 2, 62))
             self.canvas.blit(box, (BASE_WIDTH // 2 - 370, 168))
+
+        if practice_session is not None:
+            practice_session.render_overlay(self.canvas, self.font_med, self.font_small)
 
         if show_help:
             self._draw_help_overlay()
@@ -497,6 +554,7 @@ class ArcadeRenderer:
         audio_label: str,
         outfit_name: str = "DRAGON YELLOW",
         pad_label: str = "NO PAD",
+        fighter_label: str = "LEE [M]",
     ) -> None:
         self._draw_arena(p1, p2, elapsed)
         render_referee_hd(
@@ -528,13 +586,13 @@ class ArcadeRenderer:
             prefix = "> " if is_sel else "  "
             color = PALETTE["text_gold"] if is_sel else PALETTE["text_light"]
             lbl = self.font_med.render(prefix + item, True, color)
-            panel.blit(lbl, (130, 112 + idx * 37))
+            panel.blit(lbl, (130, 108 + idx * 34))
 
         stage_line = f"< ARENA: {self.current_stage['name']} >"
         st_lbl = self.font_small.render(stage_line, True, (125, 225, 255))
         panel.blit(st_lbl, (480 - st_lbl.get_width() // 2, 356))
 
-        outfit_line = f"[C] P1 OUTFIT: {outfit_name}   |   GAMEPAD: {pad_label}"
+        outfit_line = f"[G] {fighter_label}  |  [C] {outfit_name}  |  PAD: {pad_label}"
         out_lbl = self.font_small.render(outfit_line, True, (145, 245, 175))
         panel.blit(out_lbl, (480 - out_lbl.get_width() // 2, 394))
 

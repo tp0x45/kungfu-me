@@ -207,3 +207,46 @@ def test_jump_arc_returns_to_floor() -> None:
         p1.update(1.0 / 60.0, p2)
     assert p1.on_ground
     assert p1.y == float(FLOOR_Y)
+
+
+def test_practice_session_tracks_drills_and_resets_scores() -> None:
+    from practice import PracticeSession
+
+    p1, dummy = _make_fighters()
+    session = PracticeSession(tutorial_enabled=True)
+    assert session.current_drill.drill_id == "JAB"
+
+    session.record_player_action("JAB", "ATTACK", landed_hit=True)
+    assert "JAB" in session.completed_ids
+    assert session.current_drill.drill_id == "LOW_PUNCH"
+
+    p1.score = 2.0
+    dummy.score = 1.5
+    session.update(0.016, p1, dummy)
+    assert p1.score == 0.0
+    assert dummy.score == 0.0
+
+
+def test_new_montenegrin_stages_registered() -> None:
+    stage_ids = [s["id"] for s in STAGES]
+    for expected in ("JADRAN", "SKADAR", "DURMITOR", "CITY_KVART", "KOTOR", "ULCINJ", "LOVCEN", "PROKLETIJE"):
+        assert expected in stage_ids
+
+
+def test_p1_character_toggle_updates_gender_and_name() -> None:
+    game = KungFuMontenegroGame(headless=True)
+    assert game.p1.gender == "M"
+    game.cycle_p1_character()
+    assert game.p1.gender == "F"
+    assert "JELENA" in game.p1.name
+
+
+def test_tour_opponents_have_diverse_profiles() -> None:
+    from config import TOUR_LADDER
+
+    outfits = {entry["outfit_idx"] for entry in TOUR_LADDER}
+    hairs = {entry["hair_style"] for entry in TOUR_LADDER}
+    genders = {entry["gender"] for entry in TOUR_LADDER}
+    assert len(outfits) >= 4
+    assert len(hairs) >= 3
+    assert {"M", "F"}.issubset(genders)
