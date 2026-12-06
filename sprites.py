@@ -1,6 +1,6 @@
 """
 16-bit Neo-Geo sprite sheet slicer using connected-component segmentation,
-palette recolorer, and edge-safe renderer for KungFu Montenegro (v0.9.6).
+palette recolorer, and edge-safe renderer for KungFu Montenegro (v0.9.7).
 
 Segments fighter poses directly by connected foreground components after flood-fill
 background removal (instead of fixed/guessed column spans), guaranteeing zero

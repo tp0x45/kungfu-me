@@ -2,10 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.9.6] - 2026-12-05
+## [0.9.7] - 2026-12-06
 ### Added
-- Restored embedded sliced pose image links (`docs/sliced_poses/pose_00.png` .. `pose_05.png`) in `README.md` and `MANUAL.md`.
-- Updated `README.md` and `MANUAL.md` with full controls, game modes, referee scoring, and sprite sheet calibration details.
+- Updated `CONTEXT.md`, `README.md`, `MANUAL.md`, `config.py`, and `sprites.py` to version `0.9.7`.
+- Added embedded architecture, sprite animation/recoloring concept, and audio pipeline diagrams (`docs/diagrams/architecture.png`, `docs/diagrams/sprite_animation_concept.png`, `docs/diagrams/audio_pipeline.png`) alongside gameplay screenshots (`docs/screenshots/`) and sliced poses (`docs/sliced_poses/`).
 
+## [0.9.6] - 2026-12-05
 ### Fixed
-- **Connected-Component Pose Segmentation (`sprites.py`):** Segmented poses directly by connected foreground components after flood-fill background removal instead of fixed horizontal bands, eliminating neighbor bleed on poses 01, 02, 03, and 04 and keeping full limbs intact.
+- Connected-component pose segmentation (`sprites.py`) eliminating neighbor bleed on poses 01, 02, 03, and 04 while keeping full extended limbs intact.
