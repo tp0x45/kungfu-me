@@ -1,7 +1,8 @@
 """
-Generates 1280x720 HD gameplay screenshots of all 4 Montenegrin stages, the IK+
-Ball Deflection Bonus Round, conceptual combat & architecture diagrams, and the
-256x256 desktop launcher icon into docs/.
+Documentation diagrams, sliced pose previews, and sample gameplay screenshots
+generator for KungFu Montenegro (kungfu-me v1.0.0).
+Safe against out-of-range pose indices when a sprite sheet yields fewer
+components than expected.
 """
 
 from __future__ import annotations
@@ -9,224 +10,202 @@ from __future__ import annotations
 import os
 import pygame
 
-from bonus import IncomingBall
-from config import MOVES, PALETTE, STAGES
-from main import KungFuMontenegroGame
+from config import (
+    BASE_HEIGHT,
+    BASE_WIDTH,
+    FIGHTER_OUTFITS,
+    FLOOR_Y,
+    GAME_TITLE,
+    PALETTE,
+    STAGES,
+    VERSION,
+    resource_path,
+)
+from fighter import Fighter
+from renderer import ArcadeRenderer
+from sprites import _get_bank, _get_referee_bank, preload_sprites, render_fighter_hd, render_referee_hd
+
+DEFAULT_POSE_META: list[tuple[str, str]] = [
+    ("STANCE", "Pose 00: Fighting Stance"),
+    ("JAB", "Pose 01: Straight Punch"),
+    ("DIAG_PUNCH", "Pose 02: Rising Diagonal Punch"),
+    ("HIGH_KICK", "Pose 03: High Roundhouse Kick"),
+    ("SWEEP", "Pose 04: Low Foot Sweep"),
+    ("BLOCK", "Pose 05: Defensive Guard Block"),
+]
 
 
-def _generate_app_icon() -> None:
-    icon = pygame.Surface((256, 256), pygame.SRCALPHA)
-    pygame.draw.rect(icon, (18, 22, 42), (12, 12, 232, 232), border_radius=44)
-    pygame.draw.rect(icon, PALETTE["hud_border"], (12, 12, 232, 232), 6, border_radius=44)
-    pygame.draw.circle(icon, (232, 102, 52), (128, 128), 76)
-    pygame.draw.circle(icon, (255, 212, 71), (128, 128), 54)
-    pygame.draw.rect(icon, PALETTE["outline"], (88, 92, 80, 72), border_radius=14)
-    pygame.draw.rect(icon, PALETTE["p1_suit"], (93, 97, 70, 62), border_radius=11)
-    for fx in (104, 120, 136, 152):
-        pygame.draw.line(icon, PALETTE["outline"], (fx, 97), (fx, 124), 3)
-    pygame.draw.line(icon, PALETTE["outline"], (93, 126), (163, 126), 4)
-    pygame.draw.rect(icon, (196, 32, 42), (76, 168, 104, 16), border_radius=4)
-    pygame.image.save(icon, "docs/kungfu-me-icon.png")
+def _ensure_dirs() -> tuple[str, str, str]:
+    diag_dir = resource_path(os.path.join("docs", "diagrams"))
+    shot_dir = resource_path(os.path.join("docs", "screenshots"))
+    pose_dir = resource_path(os.path.join("docs", "sliced_poses"))
+    os.makedirs(diag_dir, exist_ok=True)
+    os.makedirs(shot_dir, exist_ok=True)
+    os.makedirs(pose_dir, exist_ok=True)
+    return diag_dir, shot_dir, pose_dir
 
 
-def _generate_conceptual_combat_diagram() -> None:
-    surf = pygame.Surface((1120, 500))
-    surf.fill((14, 18, 30))
-    font_h = pygame.font.SysFont("monospace", 22, bold=True)
-    font_b = pygame.font.SysFont("monospace", 15, bold=True)
-    font_s = pygame.font.SysFont("monospace", 13)
-
-    title = font_h.render(
-        "KUNGFU MONTENEGRO - CONCEPTUAL COMBAT & FRAME TIMING MODEL",
-        True,
-        PALETTE["text_gold"],
-    )
-    surf.blit(title, (560 - title.get_width() // 2, 18))
-
-    pygame.draw.rect(surf, (24, 30, 52), (40, 70, 490, 390), border_radius=8)
-    pygame.draw.rect(surf, PALETTE["hud_border"], (40, 70, 490, 390), 2, border_radius=8)
-    surf.blit(
-        font_b.render("1. IK 8-WAY DIRECTIONAL + FIRE MATRIX", True, PALETTE["text_gold"]),
-        (62, 86),
-    )
-
-    cx, cy = 285, 275
-    pygame.draw.circle(surf, (44, 54, 88), (cx, cy), 86, 2)
-    pygame.draw.line(surf, (80, 96, 140), (cx - 95, cy), (cx + 95, cy), 2)
-    pygame.draw.line(surf, (80, 96, 140), (cx, cy - 95), (cx, cy + 95), 2)
-    pygame.draw.circle(surf, PALETTE["p1_suit"], (cx, cy), 18)
-    surf.blit(font_s.render("FIRE=JAB", True, (255, 255, 255)), (cx - 32, cy + 22))
-
-    labels = [
-        (cx - 42, cy - 122, "UP: Jump (75ms buf)", (160, 220, 255)),
-        (cx + 68, cy - 96, "UP+FWD: Front Flip", (120, 240, 160)),
-        (cx + 68, cy - 76, "  +FIRE: Diag Punch", (255, 212, 71)),
-        (cx - 228, cy - 96, "UP+BACK: Backflip", (120, 240, 160)),
-        (cx + 102, cy - 10, "FWD+FIRE: Palm (1.0)", (255, 212, 71)),
-        (cx - 235, cy - 10, "BACK+FIRE: Back Kick", (255, 160, 120)),
-        (cx - 66, cy + 104, "DOWN: Low Guard / Sweep", (160, 220, 255)),
-    ]
-    for lx, ly, txt, col in labels:
-        surf.blit(font_s.render(txt, True, col), (lx, ly))
-
-    pygame.draw.rect(surf, (24, 30, 52), (560, 70, 520, 390), border_radius=8)
-    pygame.draw.rect(surf, PALETTE["hud_border"], (560, 70, 520, 390), 2, border_radius=8)
-    surf.blit(
-        font_b.render("2. 3-PHASE STRIKE KINEMATICS & GUARD", True, PALETTE["text_gold"]),
-        (582, 86),
-    )
-
-    phases = [
-        (585, 130, 130, 54, "WINDUP", "60-130 ms", (70, 110, 175)),
-        (725, 130, 175, 54, "ACTIVE HITBOX", "100-140 ms + Arc", (215, 65, 65)),
-        (910, 130, 145, 54, "RECOVERY", "140-240 ms", (75, 145, 95)),
-    ]
-    for px, py, pw, ph, ptitle, psub, pcol in phases:
-        pygame.draw.rect(surf, pcol, (px, py, pw, ph), border_radius=5)
-        surf.blit(font_s.render(ptitle, True, (255, 255, 255)), (px + 10, py + 8))
-        surf.blit(font_s.render(psub, True, (240, 240, 240)), (px + 10, py + 28))
-
-    rules = [
-        "HIGH / MID GUARD: Neutral IDLE or Walking Back blocks front strikes.",
-        "LOW GUARD:        Holding DOWN (Crouch) blocks Low Sweeps & Low Punches.",
-        "STRIKE CLASH:     Simultaneous active hitboxes parry with zero points!",
-        "SIDE SWITCH:      Front Somersault lands behind opponent -> unblockable!",
-        "REFEREE CALLS:    0.5 pt (Half Point) vs 1.0 pt (Full Point + Reset).",
-    ]
-    for idx, rule in enumerate(rules):
-        surf.blit(font_s.render(rule, True, (225, 232, 245)), (585, 215 + idx * 42))
-
-    pygame.image.save(surf, "docs/conceptual_combat_diagram.png")
+def _draw_box(
+    surf: pygame.Surface,
+    rect: pygame.Rect,
+    title: str,
+    subtitle: str,
+    fill: tuple[int, int, int],
+    border: tuple[int, int, int],
+    font_title: pygame.font.Font,
+    font_sub: pygame.font.Font,
+) -> None:
+    pygame.draw.rect(surf, fill, rect, border_radius=8)
+    pygame.draw.rect(surf, border, rect, width=2, border_radius=8)
+    t_lbl = font_title.render(title, True, PALETTE["text_gold"])
+    s_lbl = font_sub.render(subtitle, True, PALETTE["text_light"])
+    surf.blit(t_lbl, (rect.x + 14, rect.y + 10))
+    surf.blit(s_lbl, (rect.x + 14, rect.y + 38))
 
 
-def main() -> None:
-    os.makedirs("docs", exist_ok=True)
-    game = KungFuMontenegroGame(headless=True)
-    pygame.font.init()
-
-    _generate_app_icon()
-    _generate_conceptual_combat_diagram()
-
-    game.renderer.set_stage(0)
-    game.renderer.render_menu(
-        game.screen,
-        game.p1,
-        game.p2,
-        1.2,
-        game.menu_options,
-        0,
-        "1280x720",
-        game.sound.mode_label,
-    )
-    pygame.image.save(game.screen, "docs/screenshot_menu.png")
-
-    poses = [
-        ("HIGH_KICK", "1P TOUR - STAGE 1"),
-        ("DIAG_PUNCH", "1P TOUR - STAGE 2"),
-        ("SIDE_KICK", "1P TOUR - STAGE 3"),
-        ("JUMP_KICK", "1P TOUR - STAGE 4"),
-    ]
-    for idx, stage in enumerate(STAGES):
-        game.renderer.set_stage(idx)
-        game._apply_tour_belt(idx)
-        game.p1.reset_position()
-        game.p2.reset_position()
-        game.p1.x = 555.0
-        game.p2.x = 675.0
-        move_key, label = poses[idx]
-        if move_key == "JUMP_KICK":
-            game.p1.y -= 68
-        game.p1.start_attack(move_key)
-        game.p1.update(MOVES[move_key]["startup"] + 0.02, game.p2)
-        game.renderer.set_referee_call("FULL_POINT", "FULL POINT!", 1.4)
-        game.renderer.spawn_hit_sparks(632, 495, 1, blocked=False)
-        game.renderer.render_fight(
-            game.screen,
-            game.p1,
-            game.p2,
-            48.0 - idx * 5,
-            2.4 + idx,
-            label,
-            "SFX + MUSIC",
-            belt_name=game.p1_belt_name,
-        )
-        fname = f"docs/stage_{idx + 1}_{stage['id'].lower()}.png"
-        pygame.image.save(game.screen, fname)
-
-    game.renderer.set_stage(0)
-    game.start_bonus_round(from_tour=False)
-    game.p1.state = "BLOCK"
-    game.p1.facing = -1
-    b1 = IncomingBall(side=-1, high=True, speed=460.0)
-    b1.x = game.p1.x - 95
-    b2 = IncomingBall(side=1, high=False, speed=480.0)
-    b2.x = game.p1.x + 210
-    game.bonus.balls = [b1, b2]
-    game.bonus.deflected_count = 7
-    game.renderer.banner_timer = 0.0
-    game.renderer.render_bonus(
-        game.screen, game.p1, game.bonus, 3.2, "SFX + MUSIC"
-    )
-    pygame.image.save(game.screen, "docs/screenshot_bonus.png")
-
-    game.renderer.set_stage(3)
-    game.p1.reset_position()
-    game.p2.reset_position()
-    game.p1.x = 555.0
-    game.p2.x = 675.0
-    game.p1.start_attack("DIAG_PUNCH")
-    game.p1.update(MOVES["DIAG_PUNCH"]["startup"] + 0.02, game.p2)
-    game.renderer.render_fight(
-        game.screen,
-        game.p1,
-        game.p2,
-        33.0,
-        5.4,
-        "1P TOUR - STAGE 4",
-        "SFX + MUSIC",
-        belt_name="BLACK BELT",
-        show_hitboxes=True,
-    )
-    pygame.image.save(game.screen, "docs/diagram_hitboxes.png")
-
-    arch = pygame.Surface((1120, 480))
-    arch.fill((16, 18, 32))
-    font_h = pygame.font.SysFont("monospace", 22, bold=True)
-    font_b = pygame.font.SysFont("monospace", 15, bold=True)
-    font_s = pygame.font.SysFont("monospace", 13)
-
-    title = font_h.render(
-        "KUNGFU MONTENEGRO (kungfu-me) v0.8.0 - ARCHITECTURE", True, (255, 212, 71)
-    )
-    arch.blit(title, (560 - title.get_width() // 2, 20))
-
-    boxes = [
-        (430, 72, 260, 74, "main.py", "Tour, Clash & Match Loop", "Outfits, Belts & State FSM"),
-        (45, 205, 225, 88, "config.py", "1280x720 HD & IK Moves", "resource_path & STAGES"),
-        (315, 205, 225, 88, "fighter.py", "IK Combat & 75ms Buffer", "Flips, Diag Punch, Guard"),
-        (585, 205, 225, 88, "bonus.py", "IK+ Ball Deflect Mode", "High/Low Guard Reflexes"),
-        (855, 205, 225, 88, "gamepad.py", "USB/BT Joystick Driver", "Hot-Plug 1P/2P Pads"),
-        (170, 345, 240, 84, "sprites.py", "1:7 Realistic Sprites", "Fighters + MNE Referee"),
-        (445, 345, 240, 84, "renderer.py", "Neo-Geo Stage Loader", "assets/stages/ Parallax"),
-        (720, 345, 240, 84, "audio.py", "FM + Plucked Synth", "Gong, Clash, 7/8 Groove"),
-    ]
-
-    for target_x in (157, 427, 697, 967):
-        pygame.draw.line(arch, (120, 140, 180), (560, 146), (target_x, 205), 2)
-    for target_x in (290, 565, 840):
-        pygame.draw.line(arch, (120, 140, 180), (560, 146), (target_x, 345), 2)
-
-    for bx, by, bw, bh, mod, sub1, sub2 in boxes:
-        pygame.draw.rect(arch, (28, 34, 58), (bx, by, bw, bh), border_radius=6)
-        pygame.draw.rect(arch, (212, 175, 55), (bx, by, bw, bh), 2, border_radius=6)
-        arch.blit(font_b.render(mod, True, (255, 212, 71)), (bx + 14, by + 12))
-        arch.blit(font_s.render(sub1, True, (240, 240, 240)), (bx + 14, by + 38))
-        arch.blit(font_s.render(sub2, True, (165, 180, 210)), (bx + 14, by + 58))
-
-    pygame.image.save(arch, "docs/architecture_diagram.png")
-    pygame.quit()
-    print("Generated v0.8.0 docs assets and icon in docs/.")
+def _draw_arrow(
+    surf: pygame.Surface,
+    start: tuple[int, int],
+    end: tuple[int, int],
+    color: tuple[int, int, int] = (212, 175, 55),
+) -> None:
+    pygame.draw.line(surf, color, start, end, 3)
+    dx = end[0] - start[0]
+    dy = end[1] - start[1]
+    length = max(1.0, (dx * dx + dy * dy) ** 0.5)
+    ux, uy = dx / length, dy / length
+    px, py = -uy, ux
+    tip_left = (int(end[0] - ux * 10 + px * 6), int(end[1] - uy * 10 + py * 6))
+    tip_right = (int(end[0] - ux * 10 - px * 6), int(end[1] - uy * 10 - py * 6))
+    pygame.draw.polygon(surf, color, [end, tip_left, tip_right])
 
 
-if __name__ == "__main__":
-    main()
+def _generate_diagrams(diag_dir: str) -> None:
+    f_big = pygame.font.SysFont("monospace", 28, bold=True)
+    f_box = pygame.font.SysFont("monospace", 18, bold=True)
+    f_sub = pygame.font.SysFont("monospace", 14, bold=False)
+
+    # 1. System Architecture diagram
+    arch = pygame.Surface((1280, 720))
+    arch.fill((12, 14, 26))
+    hdr = f_big.render(f"{GAME_TITLE} v{VERSION} - SYSTEM ARCHITECTURE", True, PALETTE["text_gold"])
+    arch.blit(hdr, (40, 24))
+
+    b_main = pygame.Rect(60, 95, 340, 120)
+    b_cfg = pygame.Rect(470, 95, 340, 120)
+    b_prac = pygame.Rect(880, 95, 340, 120)
+
+    b_fight = pygame.Rect(60, 295, 340, 130)
+    b_spr = pygame.Rect(470, 295, 340, 130)
+    b_rend = pygame.Rect(880, 295, 340, 130)
+
+    b_aud = pygame.Rect(140, 505, 300, 115)
+    b_pad = pygame.Rect(490, 505, 300, 115)
+    b_bon = pygame.Rect(840, 505, 300, 115)
+
+    _draw_box(arch, b_main, "main.py", "Game loop, states & combat", (22, 28, 48), PALETTE["hud_border"], f_box, f_sub)
+    _draw_box(arch, b_cfg, "config.py", "8 stages, tour, moves & palettes", (22, 28, 48), PALETTE["hud_border"], f_box, f_sub)
+    _draw_box(arch, b_prac, "practice.py", "8 drills & wrapped HUD", (22, 28, 48), PALETTE["hud_border"], f_box, f_sub)
+    _draw_box(arch, b_fight, "fighter.py", "Physics, guard, flips & AI", (26, 36, 58), (110, 195, 255), f_box, f_sub)
+    _draw_box(arch, b_spr, "sprites.py", "M/F banks, referee & cache", (26, 36, 58), (110, 195, 255), f_box, f_sub)
+    _draw_box(arch, b_rend, "renderer.py", "1280x720 canvas & parallax", (26, 36, 58), (110, 195, 255), f_box, f_sub)
+    _draw_box(arch, b_aud, "audio.py", "Retro SFX & synth loop", (24, 44, 38), (120, 225, 165), f_box, f_sub)
+    _draw_box(arch, b_pad, "gamepad.py", "USB/BT controller polling", (24, 44, 38), (120, 225, 165), f_box, f_sub)
+    _draw_box(arch, b_bon, "bonus.py", "IK+ ball deflection round", (24, 44, 38), (120, 225, 165), f_box, f_sub)
+
+    _draw_arrow(arch, (400, 155), (470, 155))
+    _draw_arrow(arch, (810, 155), (880, 155))
+    _draw_arrow(arch, (230, 215), (230, 295))
+    _draw_arrow(arch, (640, 215), (640, 295))
+    _draw_arrow(arch, (1050, 215), (1050, 295))
+    _draw_arrow(arch, (230, 425), (290, 505))
+    _draw_arrow(arch, (400, 360), (470, 360))
+    _draw_arrow(arch, (810, 360), (880, 360))
+    _draw_arrow(arch, (990, 425), (990, 505))
+
+    pygame.image.save(arch, os.path.join(diag_dir, "architecture.png"))
+
+    # 2. Sprite Animation & Recoloring Concept diagram
+    anim = pygame.Surface((1280, 720))
+    anim.fill((14, 14, 24))
+    anim.blit(f_big.render("SPRITE PIPELINE & GENDER BANK CONCEPT", True, PALETTE["text_gold"]), (40, 24))
+
+    s1 = pygame.Rect(60, 100, 350, 220)
+    s2 = pygame.Rect(465, 100, 350, 220)
+    s3 = pygame.Rect(870, 100, 350, 220)
+    s4 = pygame.Rect(180, 395, 420, 220)
+    s5 = pygame.Rect(680, 395, 420, 220)
+
+    _draw_box(anim, s1, "1. Source Sheets", "fighter_p1.png / fighter_f1.png / referee.png", (24, 28, 46), PALETTE["hud_border"], f_box, f_sub)
+    _draw_box(anim, s2, "2. Alpha & Component Slice", "Flood-clear + connected poses", (24, 28, 46), PALETTE["hud_border"], f_box, f_sub)
+    _draw_box(anim, s3, "3. Disk Cache (.sprite_cache)", "Keyed by size + mtime", (24, 28, 46), PALETTE["hud_border"], f_box, f_sub)
+    _draw_box(anim, s4, "4. Suit & Hair Recolor", "5 outfits + M/F hair palettes", (28, 34, 56), (125, 225, 255), f_box, f_sub)
+    _draw_box(anim, s5, "5. Hitbox & Pose Sync", "Identical combat frames for M & F", (28, 34, 56), (125, 225, 255), f_box, f_sub)
+
+    _draw_arrow(anim, (410, 210), (465, 210))
+    _draw_arrow(anim, (815, 210), (870, 210))
+    _draw_arrow(anim, (1045, 320), (890, 395))
+    _draw_arrow(anim, (680, 505), (600, 505))
+
+    pygame.image.save(anim, os.path.join(diag_dir, "sprite_animation_concept.png"))
+
+    # 3. Audio & Event Pipeline diagram
+    aud = pygame.Surface((1280, 720))
+    aud.fill((12, 16, 24))
+    aud.blit(f_big.render("COMBAT, REFEREE & AUDIO EVENT PIPELINE", True, PALETTE["text_gold"]), (40, 24))
+
+    e1 = pygame.Rect(70, 130, 320, 140)
+    e2 = pygame.Rect(480, 130, 320, 140)
+    e3 = pygame.Rect(890, 130, 320, 140)
+    e4 = pygame.Rect(260, 380, 340, 150)
+    e5 = pygame.Rect(680, 380, 340, 150)
+
+    _draw_box(aud, e1, "Input & AI", "Keyboard, Pad or Belt AI", (22, 30, 48), PALETTE["hud_border"], f_box, f_sub)
+    _draw_box(aud, e2, "Hitbox Resolution", "Clash parry, block, 0.5 / 1.0 pt", (22, 30, 48), PALETTE["hud_border"], f_box, f_sub)
+    _draw_box(aud, e3, "Referee & Sparks", "HALF_POINT / FULL_POINT / WINNER", (22, 30, 48), PALETTE["hud_border"], f_box, f_sub)
+    _draw_box(aud, e4, "RetroSoundEngine", "SFX + MUSIC / SFX ONLY / MUTED", (22, 46, 38), (120, 225, 165), f_box, f_sub)
+    _draw_box(aud, e5, "Screen Shake & HUD", "Hitstop, orbs & stage banner", (22, 46, 38), (120, 225, 165), f_box, f_sub)
+
+    _draw_arrow(aud, (390, 200), (480, 200))
+    _draw_arrow(aud, (800, 200), (890, 200))
+    _draw_arrow(aud, (640, 270), (430, 380))
+    _draw_arrow(aud, (1050, 270), (850, 380))
+
+    pygame.image.save(aud, os.path.join(diag_dir, "audio_pipeline.png"))
+
+
+def _generate_sliced_previews(pose_dir: str) -> None:
+    f_lbl = pygame.font.SysFont("monospace", 16, bold=True)
+    docs_root = os.path.dirname(pose_dir)
+    grid_path = os.path.join(docs_root, "sliced_poses_grid.png")
+
+    for gender, tag in (("M", "male"), ("F", "female")):
+        bank = _get_bank(gender)
+        poses = bank.poses if bank is not None else []
+        count = len(poses)
+        if count == 0:
+            continue
+
+        grid_w = max(600, count * 220 + 40)
+        grid = pygame.Surface((grid_w, 290))
+        grid.fill((20, 22, 34))
+
+        for idx, surf in enumerate(poses):
+            if idx < len(DEFAULT_POSE_META):
+                move_key, _ = DEFAULT_POSE_META[idx]
+            else:
+                move_key = "POSE"
+
+            cell = pygame.Surface((200, 240), pygame.SRCALPHA)
+            cell.fill((34, 38, 56, 255))
+            pygame.draw.rect(cell, PALETTE["hud_border"], (0, 0, 200, 240), 2)
+
+            fit_w = min(176, surf.get_width())
+            fit_h = min(176, surf.get_height())
+            if fit_w != surf.get_width() or fit_h != surf.get_height():
+                scaled = pygame.transform.smoothscale(surf, (max(1, fit_w), max(1, fit_h)))
+            else:
+                scaled = surf
+            cell.blit(scaled, (100 - scaled.get_width() // 2, 195 - scaled.get_height()))
+            cell.blit(f_lbl.render(f"{tag.upper()} #{idx}", True, PALETTE["text_gold"]), (10, 8))
+            cell.blit
