@@ -1,6 +1,6 @@
 """
 Documentation diagrams, sliced pose previews, and sample gameplay screenshots
-generator for KungFu Montenegro (kungfu-me v1.0.0).
+generator for KungFu Montenegro (kungfu-me v1.1.0).
 Safe against out-of-range pose indices when a sprite sheet yields fewer
 components than expected.
 """
@@ -192,9 +192,9 @@ def _generate_sliced_previews(pose_dir: str) -> None:
 
         for idx, surf in enumerate(poses):
             if idx < len(DEFAULT_POSE_META):
-                move_key, _ = DEFAULT_POSE_META[idx]
+                move_key, label = DEFAULT_POSE_META[idx]
             else:
-                move_key = "POSE"
+                move_key, label = ("POSE", f"Pose {idx:02d}")
 
             cell = pygame.Surface((200, 240), pygame.SRCALPHA)
             cell.fill((34, 38, 56, 255))
@@ -208,4 +208,92 @@ def _generate_sliced_previews(pose_dir: str) -> None:
                 scaled = surf
             cell.blit(scaled, (100 - scaled.get_width() // 2, 195 - scaled.get_height()))
             cell.blit(f_lbl.render(f"{tag.upper()} #{idx}", True, PALETTE["text_gold"]), (10, 8))
-            cell.blit
+            cell.blit(f_lbl.render(move_key, True, PALETTE["text_light"]), (10, 212))
+
+            single_name = f"{tag}_{idx:02d}_{move_key.lower()}.png"
+            pygame.image.save(cell, os.path.join(pose_dir, single_name))
+            grid.blit(cell, (20 + idx * 215, 24))
+
+        if tag == "male":
+            pygame.image.save(grid, grid_path)
+
+    ref_bank = _get_referee_bank()
+    if ref_bank is not None and ref_bank.poses:
+        for idx, surf in enumerate(ref_bank.poses):
+            cell = pygame.Surface((200, 240), pygame.SRCALPHA)
+            cell.fill((34, 38, 56, 255))
+            pygame.draw.rect(cell, PALETTE["hud_border"], (0, 0, 200, 240), 2)
+            cell.blit(surf, (100 - surf.get_width() // 2, 195 - surf.get_height()))
+            cell.blit(f_lbl.render(f"REF #{idx}", True, PALETTE["text_gold"]), (10, 8))
+            pygame.image.save(cell, os.path.join(pose_dir, f"referee_{idx:02d}.png"))
+        _ = label
+
+
+def _generate_screenshots(shot_dir: str) -> None:
+    renderer = ArcadeRenderer()
+    o0 = FIGHTER_OUTFITS[0]
+    o1 = FIGHTER_OUTFITS[1]
+    o2 = FIGHTER_OUTFITS[2]
+
+    p1 = Fighter(
+        name="LEE (P1)",
+        x=435.0,
+        facing=1,
+        suit_color=o0["suit"],
+        shade_color=o0["shade"],
+        highlight_color=o0["highlight"],
+        stripe_color=o0["stripe"],
+        belt_color=o0["belt"],
+    )
+    p2 = Fighter(
+        name="BOJAN (BAR)",
+        x=845.0,
+        facing=-1,
+        suit_color=o1["suit"],
+        shade_color=o1["shade"],
+        highlight_color=o1["highlight"],
+        stripe_color=o1["stripe"],
+        belt_color=o1["belt"],
+        is_ai=True,
+    )
+
+    # 1. Jadran duel
+    renderer.set_stage(0)
+    s1 = pygame.Surface((BASE_WIDTH, BASE_HEIGHT))
+    renderer.render_fight(s1, p1, p2, 54.0, 1.2, "1P - WHITE BELT", "SFX + MUSIC")
+    pygame.image.save(s1, os.path.join(shot_dir, "screen_jadran_duel.png"))
+
+    # 2. Durmitor tour
+    renderer.set_stage(2)
+    p2.name = "VUK (DURMITOR)"
+    p2.suit_color = o2["suit"]
+    p2.shade_color = o2["shade"]
+    s2 = pygame.Surface((BASE_WIDTH, BASE_HEIGHT))
+    renderer.render_fight(s2, p1, p2, 48.0, 2.4, "TOUR 3/8", "SFX + MUSIC", belt_name="BROWN BELT")
+    pygame.image.save(s2, os.path.join(shot_dir, "screen_durmitor_tour.png"))
+
+    # 3. City Kvart local 2P duel
+    renderer.set_stage(3)
+    p2.name = "MARKO (P2)"
+    p2.is_ai = False
+    s3 = pygame.Surface((BASE_WIDTH, BASE_HEIGHT))
+    renderer.render_fight(s3, p1, p2, 50.0, 3.6, "2P LOCAL DUEL", "SFX + MUSIC")
+    pygame.image.save(s3, os.path.join(shot_dir, "screen_citi_kvart_local.png"))
+
+
+def main() -> None:
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+    pygame.init()
+    try:
+        preload_sprites()
+        diag_dir, shot_dir, pose_dir = _ensure_dirs()
+        _generate_diagrams(diag_dir)
+        _generate_sliced_previews(pose_dir)
+        _generate_screenshots(shot_dir)
+    finally:
+        pygame.quit()
+
+
+if __name__ == "__main__":
+    main()

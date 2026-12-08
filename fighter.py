@@ -41,6 +41,7 @@ class Fighter:
         hair_style: str = "black",
         body_scale: float = 1.0,
         ai_style: dict[str, float] | None = None,
+        cycle: int = 1,
     ) -> None:
         self.name = name
         self.spawn_x = x
@@ -56,6 +57,8 @@ class Fighter:
         self.hair_style = hair_style
         self.body_scale = body_scale
         self.ai_style = ai_style or {}
+        self.cycle = max(1, int(cycle))
+        self.cycle = max(1, int(cycle))
 
         self.score: float = 0.0
         self.wins: int = 0
@@ -88,6 +91,7 @@ class Fighter:
         body_scale: float = 1.0,
         outfit: dict | None = None,
         ai_style: dict[str, float] | None = None,
+        cycle: int = 1,
     ) -> None:
         if name is not None:
             self.name = name
@@ -308,14 +312,15 @@ class Fighter:
                 self.vx = 0.0
                 return None
 
+            speed_mult = min(1.32, 1.0 + 0.05 * max(0, getattr(self, "cycle", 1) - 1)) if self.is_ai else 1.0
             if forward:
                 self.state = "WALK"
-                self.vx = self.facing * WALK_SPEED
+                self.vx = self.facing * WALK_SPEED * speed_mult
                 return None
 
             if backward:
                 self.state = "WALK"
-                self.vx = -self.facing * RETREAT_SPEED
+                self.vx = -self.facing * RETREAT_SPEED * speed_mult
                 return None
 
             self.state = "IDLE"
@@ -326,11 +331,15 @@ class Fighter:
     def think_ai(self, dt: float, opponent: "Fighter") -> dict[str, bool]:
         base_cfg = DIFFICULTY_LEVELS.get(self.difficulty, DIFFICULTY_LEVELS["BROWN BELT"])
         style = self.ai_style or {}
+        c_step = max(0, getattr(self, "cycle", 1) - 1)
+        react_mult = 0.84 ** c_step
+        block_boost = 1.0 + 0.08 * c_step
+        aggr_boost = 1.0 + 0.07 * c_step
         cfg = {
-            "reaction_time": base_cfg["reaction_time"],
-            "block_chance": max(0.05, min(0.95, base_cfg["block_chance"] * style.get("block_mult", 1.0))),
-            "aggression": max(0.05, min(0.95, base_cfg["aggression"] * style.get("aggression_mult", 1.0))),
-            "preferred_range": max(84, base_cfg["preferred_range"] + int(style.get("range_delta", 0))),
+            "reaction_time": max(0.065, base_cfg["reaction_time"] * react_mult),
+            "block_chance": max(0.05, min(0.94, base_cfg["block_chance"] * style.get("block_mult", 1.0) * block_boost)),
+            "aggression": max(0.05, min(0.95, base_cfg["aggression"] * style.get("aggression_mult", 1.0) * aggr_boost)),
+            "preferred_range": max(82, base_cfg["preferred_range"] + int(style.get("range_delta", 0)) - c_step * 2),
         }
         self.ai_timer -= dt
         dist = abs(opponent.x - self.x)

@@ -1,5 +1,5 @@
 """
-Native 1280x720 HD 16-bit Neo-Geo arcade renderer for KungFu Montenegro v1.0.0.
+Native 1280x720 HD 16-bit Neo-Geo arcade renderer for KungFu Montenegro v1.1.0.
 Loads high-detail 16-bit pixel-art backgrounds from assets/stages/ with smooth
 horizontal camera parallax (falling back seamlessly to procedural backdrops if
 external stage images are absent), and renders realistic 1:7 proportional HD
@@ -63,12 +63,15 @@ class Particle:
 class ArcadeRenderer:
     """Renders natively at 1280x720 HD and scales cleanly to target display."""
 
-    def __init__(self) -> None:
+    def __init__(self, progress_cb=None) -> None:
         self.canvas = pygame.Surface((BASE_WIDTH, BASE_HEIGHT))
         self.stage_index = 0
-        self.stage_backdrops: list[pygame.Surface] = [
-            self._load_or_build_stage_backdrop(i) for i in range(len(STAGES))
-        ]
+        self.stage_backdrops: list[pygame.Surface] = []
+        total = len(STAGES)
+        for i in range(total):
+            if progress_cb is not None:
+                progress_cb(0.25 + 0.65 * (i / max(1, total)), f"LOADING ARENA {i + 1}/{total}: {STAGES[i]['short_name']}...")
+            self.stage_backdrops.append(self._load_or_build_stage_backdrop(i))
         self.particles: list[Particle] = []
         self.shake_timer: float = 0.0
         self.shake_intensity: float = 0.0
@@ -331,6 +334,8 @@ class ArcadeRenderer:
         mode_text: str,
         audio_label: str,
         belt_name: str = "",
+        run_points: int = 0,
+        best_points: int = 0,
     ) -> None:
         pygame.draw.rect(self.canvas, PALETTE["hud_bg"], (0, 0, BASE_WIDTH, 76))
         pygame.draw.line(self.canvas, PALETTE["hud_border"], (0, 76), (BASE_WIDTH, 76), 3)
@@ -348,7 +353,10 @@ class ArcadeRenderer:
 
         sec = max(0, int(math.ceil(round_timer)))
         timer_surf = self.font_large.render(f"{sec:02d}", True, PALETTE["text_gold"])
-        self.canvas.blit(timer_surf, (BASE_WIDTH // 2 - timer_surf.get_width() // 2, 16))
+        self.canvas.blit(timer_surf, (BASE_WIDTH // 2 - timer_surf.get_width() // 2, 8))
+        pts_line = f"PTS {run_points}  |  BEST {max(run_points, best_points)}"
+        pts_surf = self.font_small.render(pts_line, True, (145, 245, 175))
+        self.canvas.blit(pts_surf, (BASE_WIDTH // 2 - pts_surf.get_width() // 2, 50))
 
         # Subtle dark pill behind bottom status text for readability over any scenic image
         stage_short = self.current_stage["short_name"]
@@ -387,6 +395,8 @@ class ArcadeRenderer:
         mode_text: str,
         audio_label: str,
         belt_name: str = "",
+        run_points: int = 0,
+        best_points: int = 0,
         show_help: bool = False,
         show_hitboxes: bool = False,
         practice_session=None,
@@ -429,7 +439,16 @@ class ArcadeRenderer:
                 self.canvas, p.color, (int(p.x), int(p.y), p.size, p.size)
             )
 
-        self._draw_hud(p1, p2, round_timer, mode_text, audio_label, belt_name=belt_name)
+        self._draw_hud(
+            p1,
+            p2,
+            round_timer,
+            mode_text,
+            audio_label,
+            belt_name=belt_name,
+            run_points=run_points,
+            best_points=best_points,
+        )
 
         if self.banner_timer > 0 and self.banner_text:
             box = pygame.Surface((740, 102), pygame.SRCALPHA)
@@ -555,6 +574,7 @@ class ArcadeRenderer:
         outfit_name: str = "DRAGON YELLOW",
         pad_label: str = "NO PAD",
         fighter_label: str = "LEE [M]",
+        best_summary: str = "",
     ) -> None:
         self._draw_arena(p1, p2, elapsed)
         render_referee_hd(
@@ -600,12 +620,16 @@ class ArcadeRenderer:
         ch_lbl = self.font_small.render(ctrl_hint, True, PALETTE["text_gold"])
         panel.blit(ch_lbl, (480 - ch_lbl.get_width() // 2, 434))
 
+        if best_summary:
+            bs_lbl = self.font_small.render(best_summary, True, (255, 224, 110))
+            panel.blit(bs_lbl, (480 - bs_lbl.get_width() // 2, 466))
+
         foot = self.font_small.render(
             f"[UP/DN] Mode  [LT/RT] Arena  [ENTER] Start  [R] {res_label}  [M] {audio_label}",
             True,
             PALETTE["text_dim"],
         )
-        panel.blit(foot, (480 - foot.get_width() // 2, 476))
+        panel.blit(foot, (480 - foot.get_width() // 2, 496))
 
         self.canvas.blit(panel, (BASE_WIDTH // 2 - 480, 62))
         self._blit_scaled(target)

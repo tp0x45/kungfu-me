@@ -1,20 +1,12 @@
 # Changelog — KungFu Montenegro (`kungfu-me`)
 
+## [1.1.0] - 2026-12-08
+### Added
+- **Immediate Startup Splash Screen (`main.py`, `renderer.py`):** Renders `assets/splash.png` with a live loading progress bar immediately upon window creation while sprites and stage backdrops initialize.
+- **Writable User Cache on Linux (`sprites.py`):** Falls back automatically to `~/.cache/kungfu-me/` when the application directory is read-only (e.g., system desktop installs or PyInstaller bundles).
+- **Looping 8-Stage Tour Cycles & Belt Progression (`config.py`, `main.py`, `fighter.py`):** Completing all 8 Montenegrin stages promotes the player's belt rank (`WHITE` -> `YELLOW` -> `GREEN` -> `BLUE` -> `PURPLE` -> `BROWN` -> `RED` -> `BLACK BELT` -> `DAN`) and begins the next cycle with faster, tougher AI rivals.
+- **Persistent High Scores (`scores.py`, `renderer.py`):** Tracks arcade run points and saves `best_points`, `best_cycle`, and `best_belt` to `~/.local/share/kungfu-me/highscores.json`.
+
 ## [1.0.0] - 2026-12-06
 ### Added
-- **Dedicated Female Fighter Sprite Bank (`sprites.py`):** Added support for `assets/sprites/fighter_f1.png` when `gender == "F"` (JELENA and female rivals), with disk caching in `.sprite_cache/` and safe fallback to `fighter_p1.png`.
-- **Full 8-Stage Montenegro Tour (`config.py`, `main.py`):** Expanded `TOUR_LADDER` across all 8 arenas (`Jadran`, `Skadar`, `Durmitor`, `City Kvart`, `Kotor`, `Ulcinj`, `Lovćen`, `Prokletije`) with 8 diverse male/female rivals and bonus rounds.
-- **Release Documentation Split (`README.md`, `MANUAL.md`, `CONTEXT.md`):** Streamlined `README.md` (short overview + 2 screenshots), expanded `MANUAL.md` (player guide + screenshots), and focused `CONTEXT.md` on system architecture and diagrams.
-- **Automated Tests (`tests/test_combat.py`):** Added tests for the 8-stage tour ladder and female sprite bank selection.
-
-## [0.9.10] - 2026-12-06
-### Added
-- 4 new Montenegrin arenas (`KOTOR`, `ULCINJ`, `LOVCEN`, `PROKLETIJE`), diverse rival profiles, P1 character toggle (`[G]`), and wrapped Practice HUD.
-
-## [0.9.9] - 2026-12-06
-### Added
-- Interactive `PRACTICE` mode integration and `.sprite_cache/` disk caching.
-
-## [0.9.8] - 2026-12-06
-### Added
-- Traditional Montenegrin attire referee sprite bank (`referee.png`) and reconstruction blueprint.
+- Dedicated female fighter sprite bank (`fighter_f1.png`), 8-stage Montenegro Tour, and release documentation split.

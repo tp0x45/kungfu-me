@@ -1,7 +1,7 @@
 """
 Configuration, constants, resource path resolver, palettes, fighter outfits,
 selectable characters, diverse opponent profiles, 8 Montenegrin stages,
-belt progression, and IK-style move definitions (v1.0.0).
+cycle belt progression, and IK-style move definitions (v1.1.0).
 """
 
 import os
@@ -10,7 +10,7 @@ import sys
 REPO_NAME = "kungfu-me"
 GAME_TITLE = "KUNGFU MONTENEGRO"
 GAME_SUBTITLE = "16-BIT NEO-GEO ARCADE MARTIAL ARTS DUEL"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 
 def resource_path(relative_path: str) -> str:
@@ -107,12 +107,28 @@ FIGHTER_OUTFITS = [
     },
 ]
 
+# Belt progression awarded per 8-stage Tour cycle
 BELT_RANKS = [
     ("WHITE BELT", (236, 240, 246)),
+    ("YELLOW BELT", (244, 204, 36)),
     ("GREEN BELT", (42, 168, 78)),
+    ("BLUE BELT", (44, 112, 214)),
+    ("PURPLE BELT", (138, 66, 196)),
     ("BROWN BELT", (134, 78, 38)),
+    ("RED BELT", (204, 34, 44)),
     ("BLACK BELT", (20, 20, 26)),
+    ("GRANDMASTER", (255, 212, 71)),
 ]
+
+
+def get_belt_for_cycle(cycle: int) -> tuple[str, tuple[int, int, int]]:
+    """Return belt rank label and RGB color for 1-indexed tour cycle."""
+    idx = max(0, cycle - 1)
+    if idx < len(BELT_RANKS):
+        return BELT_RANKS[idx]
+    dan = idx - len(BELT_RANKS) + 2
+    return (f"BLACK BELT DAN {dan}", (255, 212, 71))
+
 
 STAGES = [
     {

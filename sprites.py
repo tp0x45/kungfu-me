@@ -1,7 +1,7 @@
 """
 16-bit Neo-Geo sprite sheet slicer, connected-component cleaner, palette
 recolorer, and edge-safe renderer for fighters and the traditional Montenegrin
-referee in KungFu Montenegro (v1.0.0).
+referee in KungFu Montenegro (v1.1.0).
 
 Uses alpha-aware surface operations so per-pixel transparency is never replaced
 by an opaque black rectangle when sprites move or recolor.
@@ -44,9 +44,19 @@ class _BaseComponentSpriteBank:
 
     @staticmethod
     def _cache_dir() -> str:
-        d = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".sprite_cache")
-        os.makedirs(d, exist_ok=True)
-        return d
+        local_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".sprite_cache")
+        try:
+            os.makedirs(local_dir, exist_ok=True)
+            probe = os.path.join(local_dir, ".write_test")
+            with open(probe, "w", encoding="utf-8") as pf:
+                pf.write("ok")
+            os.remove(probe)
+            return local_dir
+        except OSError:
+            xdg_cache = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+            user_dir = os.path.join(xdg_cache, "kungfu-me")
+            os.makedirs(user_dir, exist_ok=True)
+            return user_dir
 
     @classmethod
     def _load_cached_poses(cls, sheet_path: str, prefix: str, expected_count: int) -> list[pygame.Surface] | None:

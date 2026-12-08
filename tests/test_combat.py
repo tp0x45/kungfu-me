@@ -171,7 +171,7 @@ def test_montenegro_tour_triggers_bonus_and_promotes_belt() -> None:
     assert game.state == "FIGHT"
     assert game.renderer.stage_index == 1
     assert STAGES[game.renderer.stage_index]["id"] == "SKADAR"
-    assert game.p1_belt_name == "GREEN BELT"
+    assert game.p1_belt_name == "WHITE BELT"
 
 
 def test_bonus_ball_deflection_high_and_low() -> None:
@@ -267,3 +267,51 @@ def test_female_sprite_bank_safe_fallback_or_load() -> None:
     bank_f = _get_bank("F")
     assert bank_m is not None
     assert bank_f is not None
+
+
+def test_score_tracker_persists_best_points_cycle_and_belt(tmp_path) -> None:
+    from scores import ScoreTracker
+
+    score_file = tmp_path / "highscores.json"
+    st = ScoreTracker(path=str(score_file))
+    assert st.best_points == 0
+    assert st.best_cycle == 1
+
+    assert st.record_progress(points=3250, cycle=2, belt="YELLOW BELT") is True
+    # Lower score does not overwrite higher record
+    assert st.record_progress(points=1200, cycle=1, belt="WHITE BELT") is False
+
+    reloaded = ScoreTracker(path=str(score_file))
+    assert reloaded.best_points == 3250
+    assert reloaded.best_cycle == 2
+    assert reloaded.best_belt == "YELLOW BELT"
+
+
+def test_tour_cycle_wraps_after_stage_8_with_belt_promotion_and_faster_ai(tmp_path) -> None:
+    from config import TOUR_LADDER, get_belt_for_cycle
+
+    game = KungFuMontenegroGame(headless=True, scores_path=str(tmp_path / "scores.json"))
+    game.start_match(0)
+    assert game.tour_cycle == 1
+    assert game.p1_belt_name == "WHITE BELT"
+
+    # Jump to final stage (index 7) and win match
+    game.tour_step = len(TOUR_LADDER) - 1
+    game._configure_tour_stage(game.tour_step)
+    game.p1.score = POINTS_TO_WIN - 1.0
+    game.p1.x = 600.0
+    game.p2.x = 680.0
+    game.p2.state = "WALK"
+    game.p2.vx = -50.0
+
+    game.p1.start_attack("PALM")
+    game.p1.update(MOVES["PALM"]["startup"] + 0.01, game.p2)
+    game.resolve_combat()
+
+    assert game.tour_cycle == 2
+    assert game.tour_step == 0
+    assert game.p1_belt_name == "YELLOW BELT"
+    assert game.run_points > 0
+    assert game.scores.best_cycle == 2
+    assert game.scores.best_belt == "YELLOW BELT"
+    assert get_belt_for_cycle(8)[0] == "BLACK BELT"

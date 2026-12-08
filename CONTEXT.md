@@ -1,16 +1,17 @@
-# CONTEXT.md — Architecture & Technical Blueprint (`kungfu-me` v1.0.0)
+# CONTEXT.md — Architecture & Technical Blueprint (`kungfu-me` v1.1.0)
 
 ## 1. System Architecture
-**KungFu Montenegro** (`kungfu-me`) is a modular 2D arcade fighting engine built on `pygame` at a native `1280x720` virtual canvas (`60 FPS`) with smooth scaling and horizontal parallax.
+**KungFu Montenegro** (`kungfu-me`) is a modular 2D arcade fighting engine built on `pygame` at a native `1280x720` virtual canvas (`60 FPS`) with smooth scaling, horizontal parallax, immediate splash-screen initialization, and persistent local progression.
 
 ![System Architecture](docs/diagrams/architecture.png)
 
 ### Module Responsibilities
-* `config.py`: Constants, physics parameters, `MOVES` frame data, 8 `STAGES`, 5 `FIGHTER_OUTFITS`, `PLAYER_CHARACTERS`, 8-stage `TOUR_LADDER`, and `SINGLE_DUEL_PROFILES`.
-* `main.py`: `KungFuMontenegroGame` state machine (`MENU`, `FIGHT`, `POINT_PAUSE`, `BONUS`, `VICTORY`), input routing, combat resolution, strike clash detection, and practice integration.
-* `fighter.py`: `Fighter` physics, 75ms diagonal jump/flip buffer, hitboxes/hurtboxes, high/low guard rules, profile application, and belt/style-aware AI (`think_ai`).
-* `sprites.py`: Alpha-safe connected-component pose slicer (`_BaseComponentSpriteBank`), `.sprite_cache/` disk caching, male (`fighter_p1.png`) and female (`fighter_f1.png`) 6-pose sprite banks, multi-tint suit/hair recoloring, and 4-pose Montenegrin referee bank (`referee.png`).
-* `renderer.py`: `ArcadeRenderer` stage backdrop loader (`assets/stages/stage_1_jadran`..`stage_8_prokletije`) with procedural fallbacks, parallax camera, particles, HUD, and overlays.
+* `config.py`: Constants, physics parameters, `MOVES` frame data, 8 `STAGES`, 5 `FIGHTER_OUTFITS`, `PLAYER_CHARACTERS`, 8-stage `TOUR_LADDER`, `BELT_RANKS` / `get_belt_for_cycle()`, and `SINGLE_DUEL_PROFILES`.
+* `main.py`: `KungFuMontenegroGame` state machine (`SPLASH` init -> `MENU`, `FIGHT`, `POINT_PAUSE`, `BONUS`, `VICTORY`), input routing, combat resolution, strike clash detection, run point scoring, and infinite Tour cycle progression.
+* `scores.py`: `ScoreTracker` JSON persistence (`~/.local/share/kungfu-me/highscores.json`) storing `best_points`, `best_cycle`, and `best_belt`.
+* `fighter.py`: `Fighter` physics, 75ms diagonal jump/flip buffer, hitboxes/hurtboxes, high/low guard rules, profile application, and cycle-scaled AI (`think_ai`).
+* `sprites.py`: Alpha-safe connected-component pose slicer (`_BaseComponentSpriteBank`), writable cache fallback (`~/.cache/kungfu-me/`), male (`fighter_p1.png`) and female (`fighter_f1.png`) 6-pose sprite banks, multi-tint suit/hair recoloring, and 4-pose Montenegrin referee bank (`referee.png`).
+* `renderer.py`: `ArcadeRenderer` progressive backdrop loader (`assets/stages/stage_1_jadran`..`stage_8_prokletije`) with procedural fallbacks, parallax camera, particles, HUD (`PTS` / `BEST`), and overlays.
 * `practice.py`: `PracticeSession` with 8 guided `TUTORIAL_DRILLS`, wrapped `880px` HUD panel, and score clamping.
 * `bonus.py`, `audio.py`, `gamepad.py`: Ball-deflection bonus challenge, procedural retro audio engine, and USB/Bluetooth gamepad manager.
 
@@ -34,7 +35,7 @@
 ```bash
 source .venv/bin/activate
 pytest -v
-python slice_preview.py
+python generate_docs_assets.py
 ./build.sh
 ./install_desktop.sh
 ```
