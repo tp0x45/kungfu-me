@@ -18,3 +18,18 @@ source .venv/bin/activate
 pip install -r requirements.txt
 pytest -v
 python main.py
+```
+
+For full controls, move lists, and mode guides, see [`MANUAL.md`](MANUAL.md). For system architecture and diagrams, see [`CONTEXT.md`](CONTEXT.md).
+
+## Roadmap
+* **Stage-Specific Fighters & Attire:** Dedicated male and female characters per Montenegrin stage, featuring distinct martial arts outfits and regional traditional attire.
+* **Expanded Roster & Modes:** Additional character variations, deeper AI personalities, and optional tournament modifiers.
+
+## About & Gen AI Productivity Experiment
+This project was developed as a practical productivity experiment to explore how easily and rapidly a complete, playable retro martial arts game can be built and refined with **Generative AI (Gemini)** compared to traditional workflows. **Gemini** assisted across game design, iterative Python/Pygame engineering, 16-bit visual asset creation (stage backdrops, fighter sprite sheets, and splash artwork), `pytest` test authoring, and documentation, with all code and assets reviewed and verified on the target setup.
+
+Inspired by classic martial arts titles from the 8-bit home computer and 16-bit arcade era, the goal was to turn a nostalgic concept into a fun, polished fighter set across Montenegrin landmarks.
+
+## License
+MIT License (`LICENSE`).
