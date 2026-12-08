@@ -21,6 +21,8 @@ chmod +x "$BIN_DIR/kungfu-me"
 
 if [ -f "$ICON_SRC" ]; then
     cp "$ICON_SRC" "$ICON_DIR/kungfu-me.png"
+elif [ -f "$SCRIPT_DIR/assets/icon.png" ]; then
+    cp "$SCRIPT_DIR/assets/icon.png" "$ICON_DIR/kungfu-me.png"
 fi
 
 cat > "$APP_DIR/kungfu-me.desktop" <<EOF
@@ -30,13 +32,17 @@ Name=KungFu Montenegro
 GenericName=16-Bit HD Arcade Martial Arts Duel
 Comment=Martial arts duel across Jadran, Skadar Lake, Durmitor, and Podgorica
 Exec=$BIN_DIR/kungfu-me
-Icon=kungfu-me
+Icon=$ICON_DIR/kungfu-me.png
 Terminal=false
 Categories=Game;ArcadeGame;
 Keywords=karate;kungfu;arcade;retro;montenegro;
+StartupWMClass=kungfu-me
 EOF
 
 chmod +x "$APP_DIR/kungfu-me.desktop"
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor" || true
+fi
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database "$APP_DIR" || true
 fi

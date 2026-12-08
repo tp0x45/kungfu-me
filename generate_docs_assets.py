@@ -1,8 +1,6 @@
 """
-Documentation diagrams, sliced pose previews, and sample gameplay screenshots
-generator for KungFu Montenegro (kungfu-me v1.1.0).
-Safe against out-of-range pose indices when a sprite sheet yields fewer
-components than expected.
+Documentation diagrams, sliced pose previews, desktop icon, and sample gameplay
+screenshots generator for KungFu Montenegro (kungfu-me v1.1.0).
 """
 
 from __future__ import annotations
@@ -14,16 +12,14 @@ from config import (
     BASE_HEIGHT,
     BASE_WIDTH,
     FIGHTER_OUTFITS,
-    FLOOR_Y,
     GAME_TITLE,
     PALETTE,
-    STAGES,
     VERSION,
     resource_path,
 )
 from fighter import Fighter
 from renderer import ArcadeRenderer
-from sprites import _get_bank, _get_referee_bank, preload_sprites, render_fighter_hd, render_referee_hd
+from sprites import _get_bank, _get_referee_bank, preload_sprites
 
 DEFAULT_POSE_META: list[tuple[str, str]] = [
     ("STANCE", "Pose 00: Fighting Stance"),
@@ -43,6 +39,37 @@ def _ensure_dirs() -> tuple[str, str, str]:
     os.makedirs(shot_dir, exist_ok=True)
     os.makedirs(pose_dir, exist_ok=True)
     return diag_dir, shot_dir, pose_dir
+
+
+def _generate_icon() -> None:
+    """Generate 256x256 PNG application icon for desktop menu and window titlebar."""
+    icon = pygame.Surface((256, 256), pygame.SRCALPHA)
+    splash_path = None
+    for rel in ("assets/splash.png", "assets/splash.jpg", "assets/splash.jpeg"):
+        cand = resource_path(rel)
+        if os.path.isfile(cand):
+            splash_path = cand
+            break
+
+    if splash_path is not None:
+        raw = pygame.image.load(splash_path)
+        w, h = raw.get_size()
+        side = min(w, h)
+        crop = raw.subsurface(((w - side) // 2, 0, side, side)).copy()
+        icon = pygame.transform.smoothscale(crop, (256, 256))
+    else:
+        icon.fill((16, 18, 34))
+        pygame.draw.rect(icon, PALETTE["hud_border"], (8, 8, 240, 240), 10, border_radius=28)
+        f_ic = pygame.font.SysFont("monospace", 92, bold=True)
+        lbl = f_ic.render("KF", True, PALETTE["text_gold"])
+        icon.blit(lbl, (128 - lbl.get_width() // 2, 128 - lbl.get_height() // 2))
+
+    docs_icon = resource_path(os.path.join("docs", "kungfu-me-icon.png"))
+    assets_icon = resource_path(os.path.join("assets", "icon.png"))
+    os.makedirs(os.path.dirname(docs_icon), exist_ok=True)
+    os.makedirs(os.path.dirname(assets_icon), exist_ok=True)
+    pygame.image.save(icon, docs_icon)
+    pygame.image.save(icon, assets_icon)
 
 
 def _draw_box(
@@ -85,7 +112,6 @@ def _generate_diagrams(diag_dir: str) -> None:
     f_box = pygame.font.SysFont("monospace", 18, bold=True)
     f_sub = pygame.font.SysFont("monospace", 14, bold=False)
 
-    # 1. System Architecture diagram
     arch = pygame.Surface((1280, 720))
     arch.fill((12, 14, 26))
     hdr = f_big.render(f"{GAME_TITLE} v{VERSION} - SYSTEM ARCHITECTURE", True, PALETTE["text_gold"])
@@ -103,15 +129,15 @@ def _generate_diagrams(diag_dir: str) -> None:
     b_pad = pygame.Rect(490, 505, 300, 115)
     b_bon = pygame.Rect(840, 505, 300, 115)
 
-    _draw_box(arch, b_main, "main.py", "Game loop, states & combat", (22, 28, 48), PALETTE["hud_border"], f_box, f_sub)
-    _draw_box(arch, b_cfg, "config.py", "8 stages, tour, moves & palettes", (22, 28, 48), PALETTE["hud_border"], f_box, f_sub)
+    _draw_box(arch, b_main, "main.py", "Splash, game loop & belt cycles", (22, 28, 48), PALETTE["hud_border"], f_box, f_sub)
+    _draw_box(arch, b_cfg, "config.py", "8 stages, tour, belts & moves", (22, 28, 48), PALETTE["hud_border"], f_box, f_sub)
     _draw_box(arch, b_prac, "practice.py", "8 drills & wrapped HUD", (22, 28, 48), PALETTE["hud_border"], f_box, f_sub)
-    _draw_box(arch, b_fight, "fighter.py", "Physics, guard, flips & AI", (26, 36, 58), (110, 195, 255), f_box, f_sub)
-    _draw_box(arch, b_spr, "sprites.py", "M/F banks, referee & cache", (26, 36, 58), (110, 195, 255), f_box, f_sub)
-    _draw_box(arch, b_rend, "renderer.py", "1280x720 canvas & parallax", (26, 36, 58), (110, 195, 255), f_box, f_sub)
+    _draw_box(arch, b_fight, "fighter.py", "Physics, guard, flips & cycle AI", (26, 36, 58), (110, 195, 255), f_box, f_sub)
+    _draw_box(arch, b_spr, "sprites.py", "M/F banks, referee & user cache", (26, 36, 58), (110, 195, 255), f_box, f_sub)
+    _draw_box(arch, b_rend, "renderer.py", "1280x720 canvas & HUD scores", (26, 36, 58), (110, 195, 255), f_box, f_sub)
     _draw_box(arch, b_aud, "audio.py", "Retro SFX & synth loop", (24, 44, 38), (120, 225, 165), f_box, f_sub)
     _draw_box(arch, b_pad, "gamepad.py", "USB/BT controller polling", (24, 44, 38), (120, 225, 165), f_box, f_sub)
-    _draw_box(arch, b_bon, "bonus.py", "IK+ ball deflection round", (24, 44, 38), (120, 225, 165), f_box, f_sub)
+    _draw_box(arch, b_bon, "scores.py", "Persistent JSON high scores", (24, 44, 38), (120, 225, 165), f_box, f_sub)
 
     _draw_arrow(arch, (400, 155), (470, 155))
     _draw_arrow(arch, (810, 155), (880, 155))
@@ -125,7 +151,6 @@ def _generate_diagrams(diag_dir: str) -> None:
 
     pygame.image.save(arch, os.path.join(diag_dir, "architecture.png"))
 
-    # 2. Sprite Animation & Recoloring Concept diagram
     anim = pygame.Surface((1280, 720))
     anim.fill((14, 14, 24))
     anim.blit(f_big.render("SPRITE PIPELINE & GENDER BANK CONCEPT", True, PALETTE["text_gold"]), (40, 24))
@@ -138,7 +163,7 @@ def _generate_diagrams(diag_dir: str) -> None:
 
     _draw_box(anim, s1, "1. Source Sheets", "fighter_p1.png / fighter_f1.png / referee.png", (24, 28, 46), PALETTE["hud_border"], f_box, f_sub)
     _draw_box(anim, s2, "2. Alpha & Component Slice", "Flood-clear + connected poses", (24, 28, 46), PALETTE["hud_border"], f_box, f_sub)
-    _draw_box(anim, s3, "3. Disk Cache (.sprite_cache)", "Keyed by size + mtime", (24, 28, 46), PALETTE["hud_border"], f_box, f_sub)
+    _draw_box(anim, s3, "3. Disk Cache (~/.cache)", "Keyed by size + mtime", (24, 28, 46), PALETTE["hud_border"], f_box, f_sub)
     _draw_box(anim, s4, "4. Suit & Hair Recolor", "5 outfits + M/F hair palettes", (28, 34, 56), (125, 225, 255), f_box, f_sub)
     _draw_box(anim, s5, "5. Hitbox & Pose Sync", "Identical combat frames for M & F", (28, 34, 56), (125, 225, 255), f_box, f_sub)
 
@@ -149,7 +174,6 @@ def _generate_diagrams(diag_dir: str) -> None:
 
     pygame.image.save(anim, os.path.join(diag_dir, "sprite_animation_concept.png"))
 
-    # 3. Audio & Event Pipeline diagram
     aud = pygame.Surface((1280, 720))
     aud.fill((12, 16, 24))
     aud.blit(f_big.render("COMBAT, REFEREE & AUDIO EVENT PIPELINE", True, PALETTE["text_gold"]), (40, 24))
@@ -160,11 +184,11 @@ def _generate_diagrams(diag_dir: str) -> None:
     e4 = pygame.Rect(260, 380, 340, 150)
     e5 = pygame.Rect(680, 380, 340, 150)
 
-    _draw_box(aud, e1, "Input & AI", "Keyboard, Pad or Belt AI", (22, 30, 48), PALETTE["hud_border"], f_box, f_sub)
+    _draw_box(aud, e1, "Input & Cycle AI", "Keyboard, Pad or Belt Cycle AI", (22, 30, 48), PALETTE["hud_border"], f_box, f_sub)
     _draw_box(aud, e2, "Hitbox Resolution", "Clash parry, block, 0.5 / 1.0 pt", (22, 30, 48), PALETTE["hud_border"], f_box, f_sub)
     _draw_box(aud, e3, "Referee & Sparks", "HALF_POINT / FULL_POINT / WINNER", (22, 30, 48), PALETTE["hud_border"], f_box, f_sub)
     _draw_box(aud, e4, "RetroSoundEngine", "SFX + MUSIC / SFX ONLY / MUTED", (22, 46, 38), (120, 225, 165), f_box, f_sub)
-    _draw_box(aud, e5, "Screen Shake & HUD", "Hitstop, orbs & stage banner", (22, 46, 38), (120, 225, 165), f_box, f_sub)
+    _draw_box(aud, e5, "Screen Shake & HUD", "Hitstop, orbs, PTS & BEST", (22, 46, 38), (120, 225, 165), f_box, f_sub)
 
     _draw_arrow(aud, (390, 200), (480, 200))
     _draw_arrow(aud, (800, 200), (890, 200))
@@ -192,9 +216,9 @@ def _generate_sliced_previews(pose_dir: str) -> None:
 
         for idx, surf in enumerate(poses):
             if idx < len(DEFAULT_POSE_META):
-                move_key, label = DEFAULT_POSE_META[idx]
+                move_key, _ = DEFAULT_POSE_META[idx]
             else:
-                move_key, label = ("POSE", f"Pose {idx:02d}")
+                move_key = "POSE"
 
             cell = pygame.Surface((200, 240), pygame.SRCALPHA)
             cell.fill((34, 38, 56, 255))
@@ -226,7 +250,6 @@ def _generate_sliced_previews(pose_dir: str) -> None:
             cell.blit(surf, (100 - surf.get_width() // 2, 195 - surf.get_height()))
             cell.blit(f_lbl.render(f"REF #{idx}", True, PALETTE["text_gold"]), (10, 8))
             pygame.image.save(cell, os.path.join(pose_dir, f"referee_{idx:02d}.png"))
-        _ = label
 
 
 def _generate_screenshots(shot_dir: str) -> None:
@@ -257,22 +280,19 @@ def _generate_screenshots(shot_dir: str) -> None:
         is_ai=True,
     )
 
-    # 1. Jadran duel
     renderer.set_stage(0)
     s1 = pygame.Surface((BASE_WIDTH, BASE_HEIGHT))
     renderer.render_fight(s1, p1, p2, 54.0, 1.2, "1P - WHITE BELT", "SFX + MUSIC")
     pygame.image.save(s1, os.path.join(shot_dir, "screen_jadran_duel.png"))
 
-    # 2. Durmitor tour
     renderer.set_stage(2)
     p2.name = "VUK (DURMITOR)"
     p2.suit_color = o2["suit"]
     p2.shade_color = o2["shade"]
     s2 = pygame.Surface((BASE_WIDTH, BASE_HEIGHT))
-    renderer.render_fight(s2, p1, p2, 48.0, 2.4, "TOUR 3/8", "SFX + MUSIC", belt_name="BROWN BELT")
+    renderer.render_fight(s2, p1, p2, 48.0, 2.4, "C1 - 3/8", "SFX + MUSIC", belt_name="WHITE BELT", run_points=2650, best_points=4200)
     pygame.image.save(s2, os.path.join(shot_dir, "screen_durmitor_tour.png"))
 
-    # 3. City Kvart local 2P duel
     renderer.set_stage(3)
     p2.name = "MARKO (P2)"
     p2.is_ai = False
@@ -288,6 +308,7 @@ def main() -> None:
     try:
         preload_sprites()
         diag_dir, shot_dir, pose_dir = _ensure_dirs()
+        _generate_icon()
         _generate_diagrams(diag_dir)
         _generate_sliced_previews(pose_dir)
         _generate_screenshots(shot_dir)

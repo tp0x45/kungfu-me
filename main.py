@@ -50,6 +50,14 @@ class KungFuMontenegroGame:
 
         pygame.init()
         self.res_index = 0
+        for icon_rel in ("assets/icon.png", "docs/kungfu-me-icon.png"):
+            ic_path = resource_path(icon_rel)
+            if os.path.isfile(ic_path):
+                try:
+                    pygame.display.set_icon(pygame.image.load(ic_path))
+                    break
+                except pygame.error:
+                    pass
         self.screen = pygame.display.set_mode(WINDOW_RESOLUTIONS[self.res_index])
         pygame.display.set_caption(GAME_TITLE)
         self.clock = pygame.time.Clock()
