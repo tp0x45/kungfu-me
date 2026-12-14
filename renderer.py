@@ -549,7 +549,7 @@ class ArcadeRenderer:
         pygame.draw.rect(overlay, PALETTE["hud_border"], (0, 0, 1080, 480), 3)
 
         lines = [
-            "KUNGFU MONTENEGRO - CONTROLS & IK 8-WAY MOVE LIST (PAUSED)",
+            "KUNGFU MONTENEGRO - CONTROLS & 8-WAY ARCADE MOVE LIST (PAUSED)",
             "---------------------------------------------------------------------------",
             "PLAYER 1 (Arrows/Pad1): Arrows/Stick Move | SPACE/Z/BtnA = Fire | X/BtnB = Kick",
             "PLAYER 2 (WASD/Pad2):   W/A/S/D Move      | F/BtnA = Fire       | G/BtnB = Kick",

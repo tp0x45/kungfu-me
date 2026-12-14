@@ -4,7 +4,7 @@
 ### Improved
 - **Fast Installed Startup (`sprites.py`, `renderer.py`, `build.sh`, `install_desktop.sh`):** Pre-bakes sliced sprite poses into `assets/sprite_cache/` during build, loads stage backdrops lazily on demand instead of decoding all 8 arenas at boot, and switches PyInstaller packaging to `--onedir` to eliminate `/tmp` archive unpacking delays on Linux Mint.
 - **Desktop & Window Icon (`generate_docs_assets.py`, `main.py`, `install_desktop.sh`):** Generates 256x256 PNG icon (`docs/kungfu-me-icon.png` and `assets/icon.png`), applies it to the Pygame window titlebar, and updates the Linux Mint icon cache.
-- **Neutral Naming & Repository Hygiene (`config.py`, `main.py`, `renderer.py`, `.gitignore`):** Removes third-party game references (`IK+` / `Neo-Geo`) across menus and documentation and adds a clean `.gitignore` excluding build/cache artifacts.
+- **Neutral Naming & Repository Hygiene (`config.py`, `main.py`, `renderer.py`, `.gitignore`):** Removes third-party game references (`arcade` / `16-bit retro`) across menus and documentation and adds a clean `.gitignore` excluding build/cache artifacts.
 
 ## [1.1.0] - 2026-12-08
 ### Added

@@ -1,6 +1,6 @@
 """
 Unit and integration tests for KungFu Montenegro v0.8.0 combat mechanics,
-Neo-Geo stage loader fallback, simultaneous strike clash, outfit cycling,
+16-bit retro stage loader fallback, simultaneous strike clash, outfit cycling,
 gamepad polling, Montenegrin referee state, belt progression, and bonus round.
 """
 
