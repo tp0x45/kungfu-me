@@ -1,6 +1,6 @@
 """
 Documentation diagrams, sliced pose previews, desktop icon, and sample gameplay
-screenshots generator for KungFu Montenegro (kungfu-me v1.1.0).
+screenshots generator for KungFu Montenegro (kungfu-me v1.1.1).
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from config import (
 )
 from fighter import Fighter
 from renderer import ArcadeRenderer
-from sprites import _get_bank, _get_referee_bank, preload_sprites
+from sprites import _get_bank, _get_referee_bank, bake_bundled_sprite_cache, preload_sprites
 
 DEFAULT_POSE_META: list[tuple[str, str]] = [
     ("STANCE", "Pose 00: Fighting Stance"),
@@ -307,6 +307,7 @@ def main() -> None:
     pygame.init()
     try:
         preload_sprites()
+        bake_bundled_sprite_cache()
         diag_dir, shot_dir, pose_dir = _ensure_dirs()
         _generate_icon()
         _generate_diagrams(diag_dir)

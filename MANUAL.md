@@ -1,7 +1,7 @@
-# Fighter's Manual — KungFu Montenegro (`v1.1.0`)
+# Fighter's Manual — KungFu Montenegro (`v1.1.1`)
 
 ## 1. Game Modes & Tour Belt Cycles
-* **1P MONTENEGRO TOUR (8 STAGES + BELT CYCLES):** Battle across all 8 Montenegrin arenas (`Jadran` -> `Skadar` -> `Durmitor` -> `City Kvart` -> `Kotor` -> `Ulcinj` -> `Lovćen` -> `Prokletije`) with IK+-style ball-deflection bonus rounds.
+* **1P MONTENEGRO TOUR (8 STAGES + BELT CYCLES):** Battle across all 8 Montenegrin arenas (`Jadran` -> `Skadar` -> `Durmitor` -> `City Kvart` -> `Kotor` -> `Ulcinj` -> `Lovćen` -> `Prokletije`) with ball-deflection bonus rounds.
   * Every completed 8-arena cycle promotes your rank (`WHITE BELT` -> `YELLOW` -> `GREEN` -> `BLUE` -> `PURPLE` -> `BROWN` -> `RED` -> `BLACK BELT` -> `DAN` ranks) and launches the next cycle with faster, sharper AI opponents and higher point multipliers.
   * Your top score, highest cycle, and belt rank are saved automatically in `~/.local/share/kungfu-me/highscores.json`.
 * **1P SINGLE DUEL:** Pick **White**, **Brown**, or **Black Belt** difficulty and fight on any of the 8 arenas.
@@ -22,7 +22,7 @@
 * **Menu Shortcuts:** `[G]` Toggle P1 Fighter (`LEE [M]` / `JELENA [F]`) | `[C]` Cycle 5 Outfits | `Left`/`Right` Select Arena
 * **In-Match Shortcuts:** `[B]` Cycle Arena | `[F1]` Move List & Pause | `[F2]` Hitbox/Hurtbox Overlay | `[M]` Audio Mode | `[R]` Resolution | `[Esc]` Menu
 
-## 3. IK 8-Way Move List & Scoring
+## 3. 8-Way Arcade Move List & Scoring
 * **Quick Jab (`Fire`):** Fast `0.5` pt strike (`+100` pts x cycle).
 * **Low Lunge Punch (`Down + Fire`):** Low `0.5` pt strike (must be crouch-blocked).
 * **Dragon Palm (`Forward + Fire`):** Heavy `1.0` pt palm strike (`+250` pts x cycle).

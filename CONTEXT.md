@@ -1,7 +1,7 @@
-# CONTEXT.md — Architecture & Technical Blueprint (`kungfu-me` v1.1.0)
+# CONTEXT.md — Architecture & Technical Blueprint (`kungfu-me` v1.1.1)
 
 ## 1. System Architecture
-**KungFu Montenegro** (`kungfu-me`) is a modular 2D arcade fighting engine built on `pygame` at a native `1280x720` virtual canvas (`60 FPS`) with smooth scaling, horizontal parallax, immediate splash-screen initialization, and persistent local progression.
+**KungFu Montenegro** (`kungfu-me`) is a modular 2D arcade fighting engine built on `pygame` at a native `1280x720` virtual canvas (`60 FPS`) with smooth scaling, horizontal parallax, immediate splash-screen initialization, lazy arena loading, and persistent local progression.
 
 ![System Architecture](docs/diagrams/architecture.png)
 
@@ -10,8 +10,8 @@
 * `main.py`: `KungFuMontenegroGame` state machine (`SPLASH` init -> `MENU`, `FIGHT`, `POINT_PAUSE`, `BONUS`, `VICTORY`), input routing, combat resolution, strike clash detection, run point scoring, and infinite Tour cycle progression.
 * `scores.py`: `ScoreTracker` JSON persistence (`~/.local/share/kungfu-me/highscores.json`) storing `best_points`, `best_cycle`, and `best_belt`.
 * `fighter.py`: `Fighter` physics, 75ms diagonal jump/flip buffer, hitboxes/hurtboxes, high/low guard rules, profile application, and cycle-scaled AI (`think_ai`).
-* `sprites.py`: Alpha-safe connected-component pose slicer (`_BaseComponentSpriteBank`), writable cache fallback (`~/.cache/kungfu-me/`), male (`fighter_p1.png`) and female (`fighter_f1.png`) 6-pose sprite banks, multi-tint suit/hair recoloring, and 4-pose Montenegrin referee bank (`referee.png`).
-* `renderer.py`: `ArcadeRenderer` progressive backdrop loader (`assets/stages/stage_1_jadran`..`stage_8_prokletije`) with procedural fallbacks, parallax camera, particles, HUD (`PTS` / `BEST`), and overlays.
+* `sprites.py`: Alpha-safe connected-component pose slicer (`_BaseComponentSpriteBank`), bundled pre-baked pose support (`assets/sprite_cache/`) + user cache fallback (`~/.cache/kungfu-me/`), male (`fighter_p1.png`) and female (`fighter_f1.png`) 6-pose sprite banks, multi-tint suit/hair recoloring, and 4-pose Montenegrin referee bank (`referee.png`).
+* `renderer.py`: `ArcadeRenderer` lazy backdrop loader (`assets/stages/stage_1_jadran`..`stage_8_prokletije`) with procedural fallbacks, parallax camera, particles, HUD (`PTS` / `BEST`), and overlays.
 * `practice.py`: `PracticeSession` with 8 guided `TUTORIAL_DRILLS`, wrapped `880px` HUD panel, and score clamping.
 * `bonus.py`, `audio.py`, `gamepad.py`: Ball-deflection bonus challenge, procedural retro audio engine, and USB/Bluetooth gamepad manager.
 

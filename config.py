@@ -1,7 +1,7 @@
 """
 Configuration, constants, resource path resolver, palettes, fighter outfits,
 selectable characters, diverse opponent profiles, 8 Montenegrin stages,
-cycle belt progression, and IK-style move definitions (v1.1.0).
+cycle belt progression, and 8-way arcade move definitions (v1.1.1).
 """
 
 import os
@@ -9,8 +9,8 @@ import sys
 
 REPO_NAME = "kungfu-me"
 GAME_TITLE = "KUNGFU MONTENEGRO"
-GAME_SUBTITLE = "16-BIT NEO-GEO ARCADE MARTIAL ARTS DUEL"
-VERSION = "1.1.0"
+GAME_SUBTITLE = "16-BIT RETRO ARCADE MARTIAL ARTS DUEL"
+VERSION = "1.1.1"
 
 
 def resource_path(relative_path: str) -> str:
@@ -107,7 +107,6 @@ FIGHTER_OUTFITS = [
     },
 ]
 
-# Belt progression awarded per 8-stage Tour cycle
 BELT_RANKS = [
     ("WHITE BELT", (236, 240, 246)),
     ("YELLOW BELT", (244, 204, 36)),

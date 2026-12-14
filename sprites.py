@@ -1,7 +1,7 @@
 """
-16-bit Neo-Geo sprite sheet slicer, connected-component cleaner, palette
+16-bit retro arcade sprite sheet slicer, connected-component cleaner, palette
 recolorer, and edge-safe renderer for fighters and the traditional Montenegrin
-referee in KungFu Montenegro (v1.1.0).
+referee in KungFu Montenegro (v1.1.1).
 
 Uses alpha-aware surface operations so per-pixel transparency is never replaced
 by an opaque black rectangle when sprites move or recolor.
@@ -60,6 +60,19 @@ class _BaseComponentSpriteBank:
 
     @classmethod
     def _load_cached_poses(cls, sheet_path: str, prefix: str, expected_count: int) -> list[pygame.Surface] | None:
+        # 1. Check pre-baked poses bundled inside assets/sprite_cache/ (instant startup!)
+        bundled_dir = resource_path(os.path.join("assets", "sprite_cache"))
+        bundled_paths = [os.path.join(bundled_dir, f"{prefix}_{i}.png") for i in range(expected_count)]
+        if all(os.path.isfile(p) for p in bundled_paths):
+            try:
+                return [
+                    pygame.image.load(p).convert_alpha() if pygame.display.get_surface() else pygame.image.load(p)
+                    for p in bundled_paths
+                ]
+            except Exception:
+                pass
+
+        # 2. Fall back to user/local disk cache keyed by sheet size + mtime
         try:
             st = os.stat(sheet_path)
             tag = f"{prefix}_{st.st_size}_{int(st.st_mtime)}"
@@ -796,3 +809,18 @@ def _render_fallback_fighter(
         target.blit(refl, refl.get_rect(midtop=(x, FLOOR_Y - 10)).topleft)
     else:
         target.blit(canvas, canvas.get_rect(midbottom=(x, y + 14)).topleft)
+
+
+def bake_bundled_sprite_cache() -> None:
+    """Export pre-sliced poses into assets/sprite_cache/ so packaged builds load instantly."""
+    out_dir = resource_path(os.path.join("assets", "sprite_cache"))
+    os.makedirs(out_dir, exist_ok=True)
+    for gender, prefix in (("M", "fighter"), ("F", "fighter_f")):
+        bank = _get_bank(gender)
+        if bank._loaded:
+            for i, surf in enumerate(bank.poses):
+                pygame.image.save(surf, os.path.join(out_dir, f"{prefix}_{i}.png"))
+    ref_bank = _get_referee_bank()
+    if ref_bank._loaded:
+        for i, surf in enumerate(ref_bank.poses):
+            pygame.image.save(surf, os.path.join(out_dir, f"referee_{i}.png"))

@@ -11,13 +11,14 @@ fi
 echo "==> Running pytest suite..."
 pytest -v
 
-echo "==> Generating HD screenshots, icon, and conceptual diagrams..."
+echo "==> Generating HD screenshots, desktop icon, pre-baked sprite cache, and diagrams..."
 python3 generate_docs_assets.py
 
-echo "==> Building standalone Linux binary with PyInstaller (bundling assets/)..."
-pyinstaller --noconfirm --clean --onefile --windowed \
+echo "==> Building fast-start Linux bundle with PyInstaller (--onedir)..."
+pyinstaller --noconfirm --clean --onedir --windowed \
     --name kungfu-me \
+    --icon=assets/icon.png \
     --add-data "assets:assets" \
     main.py
 
-echo "==> Build complete: $SCRIPT_DIR/dist/kungfu-me"
+echo "==> Build complete: $SCRIPT_DIR/dist/kungfu-me/kungfu-me"

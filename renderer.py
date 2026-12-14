@@ -1,9 +1,9 @@
 """
-Native 1280x720 HD 16-bit Neo-Geo arcade renderer for KungFu Montenegro v1.1.0.
+Native 1280x720 HD 16-bit retro arcade renderer for KungFu Montenegro v1.1.1.
 Loads high-detail 16-bit pixel-art backgrounds from assets/stages/ with smooth
 horizontal camera parallax (falling back seamlessly to procedural backdrops if
 external stage images are absent), and renders realistic 1:7 proportional HD
-fighters, the Montenegrin folk-costume Referee, IK+ bonus round, and HUD.
+fighters, the Montenegrin folk-costume Referee, ball-deflection bonus round, and HUD.
 """
 
 from __future__ import annotations
@@ -66,12 +66,10 @@ class ArcadeRenderer:
     def __init__(self, progress_cb=None) -> None:
         self.canvas = pygame.Surface((BASE_WIDTH, BASE_HEIGHT))
         self.stage_index = 0
-        self.stage_backdrops: list[pygame.Surface] = []
-        total = len(STAGES)
-        for i in range(total):
-            if progress_cb is not None:
-                progress_cb(0.25 + 0.65 * (i / max(1, total)), f"LOADING ARENA {i + 1}/{total}: {STAGES[i]['short_name']}...")
-            self.stage_backdrops.append(self._load_or_build_stage_backdrop(i))
+        self.stage_backdrops: list[pygame.Surface | None] = [None] * len(STAGES)
+        if progress_cb is not None:
+            progress_cb(0.45, f"LOADING ARENA: {STAGES[0]['short_name']}...")
+        self.stage_backdrops[0] = self._load_or_build_stage_backdrop(0)
         self.particles: list[Particle] = []
         self.shake_timer: float = 0.0
         self.shake_intensity: float = 0.0
@@ -92,11 +90,20 @@ class ArcadeRenderer:
     def current_stage(self) -> dict:
         return STAGES[self.stage_index]
 
+    def _get_stage_backdrop(self, idx: int) -> pygame.Surface:
+        i = idx % len(STAGES)
+        bd = self.stage_backdrops[i]
+        if bd is None:
+            bd = self._load_or_build_stage_backdrop(i)
+            self.stage_backdrops[i] = bd
+        return bd
+
     def set_stage(self, idx: int) -> None:
         self.stage_index = idx % len(STAGES)
+        self._get_stage_backdrop(self.stage_index)
 
     def cycle_stage(self) -> dict:
-        self.stage_index = (self.stage_index + 1) % len(STAGES)
+        self.set_stage(self.stage_index + 1)
         return self.current_stage
 
     def set_referee_call(self, state: str, callout: str = "", duration: float = 1.4) -> None:
@@ -177,7 +184,7 @@ class ArcadeRenderer:
 
     def _load_or_build_stage_backdrop(self, idx: int) -> pygame.Surface:
         """
-        Attempt to load custom 16-bit Neo-Geo stage artwork from assets/stages/.
+        Attempt to load custom 16-bit retro stage artwork from assets/stages/.
         Supports .png, .jpg, and .jpeg extensions. Falls back to procedural
         1280x720 artwork if image files are not present.
         """
@@ -324,7 +331,7 @@ class ArcadeRenderer:
         mid_x = (p1.x + p2.x) * 0.5
         norm = max(-1.0, min(1.0, (mid_x - BASE_WIDTH * 0.5) / (BASE_WIDTH * 0.5)))
         offset_x = int(-PARALLAX_PAD * 0.5 - norm * (PARALLAX_PAD * 0.45))
-        self.canvas.blit(self.stage_backdrops[self.stage_index], (offset_x, 0))
+        self.canvas.blit(self._get_stage_backdrop(self.stage_index), (offset_x, 0))
 
     def _draw_hud(
         self,
@@ -497,7 +504,7 @@ class ArcadeRenderer:
         pygame.draw.rect(self.canvas, PALETTE["hud_bg"], (0, 0, BASE_WIDTH, 76))
         pygame.draw.line(self.canvas, PALETTE["hud_border"], (0, 76), (BASE_WIDTH, 76), 3)
 
-        b_title = self.font_med.render("BONUS ROUND: IK+ BALL DEFLECT", True, PALETTE["text_gold"])
+        b_title = self.font_med.render("BONUS ROUND: BALL DEFLECT", True, PALETTE["text_gold"])
         self.canvas.blit(b_title, (32, 22))
 
         score_txt = self.font_med.render(
@@ -548,7 +555,7 @@ class ArcadeRenderer:
             "PLAYER 2 (WASD/Pad2):   W/A/S/D Move      | F/BtnA = Fire       | G/BtnB = Kick",
             "ACROBATICS:             Up + Forward = Front Somersault (Switch Sides)",
             "                        Up + Back    = Backflip Retreat",
-            "IK 8-WAY FIRE:          Fire = Jab (0.5)   |  Fwd + Fire = Dragon Palm (1.0)",
+            "8-WAY FIRE:              Fire = Jab (0.5)   |  Fwd + Fire = Dragon Palm (1.0)",
             "                        Up + Fwd + Fire = Rising Diagonal Punch (1.0, Knockdown)",
             "                        Back + Fire = Reverse Back Kick (1.0, Hits Behind!)",
             "KICKS & GUARD:          Kick = Side Kick | Fwd+Kick = Head Kick | Dn+Kick = Sweep",

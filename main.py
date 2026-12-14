@@ -1,8 +1,8 @@
 """
-Main entry point and state machine for KungFu Montenegro (kungfu-me) v1.1.0.
+Main entry point and state machine for KungFu Montenegro (kungfu-me) v1.1.1.
 Features an immediate startup splash screen with progress indicator, persistent
 high scores, looping 8-stage Montenegro Tour cycles with belt promotions and
-escalating AI difficulty, and 16-bit Neo-Geo visuals and audio.
+escalating AI difficulty, and 16-bit retro visuals and audio.
 """
 
 from __future__ import annotations
@@ -88,7 +88,7 @@ class KungFuMontenegroGame:
             "1P SINGLE DUEL - BROWN BELT",
             "1P SINGLE DUEL - BLACK BELT",
             "2P LOCAL DUEL (ARROWS / PAD vs WASD)",
-            "BONUS ROUND: IK+ BALL DEFLECT",
+            "BONUS ROUND: BALL DEFLECT",
             "PRACTICE / INTERACTIVE TUTORIAL",
         ]
         self.menu_index = 0
@@ -406,7 +406,7 @@ class KungFuMontenegroGame:
                         self.pending_bonus_after_pause = True
                         self.renderer.show_banner(
                             f"STAGE CLEARED! (+{(1000 + time_bonus + perfect_bonus) * cycle_mult} PTS)",
-                            "NEXT: IK+ BALL DEFLECT BONUS ROUND!",
+                            "NEXT: BALL DEFLECT BONUS ROUND!",
                             1.7,
                         )
                     else:

@@ -1,10 +1,23 @@
+# Python & virtual environments
+.venv/
+venv/
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
-.venv/
-venv/
+
+# PyInstaller build artifacts (publish binaries via GitHub Releases)
 build/
 dist/
 *.spec
+
+# Runtime sprite cache & local scores
 .sprite_cache/
+assets/sprite_cache/
+.kungfu_scores.json
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
