@@ -1,6 +1,6 @@
 """
 Documentation diagrams, sliced pose previews, desktop icon, and sample gameplay
-screenshots generator for KungFu Montenegro (kungfu-me v1.1.1).
+screenshots generator for KungFu Montenegro (kungfu-me v1.1.2).
 """
 
 from __future__ import annotations

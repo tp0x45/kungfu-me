@@ -1,5 +1,5 @@
 """
-Native 1280x720 HD 16-bit retro arcade renderer for KungFu Montenegro v1.1.1.
+Native 1280x720 HD 16-bit retro arcade renderer for KungFu Montenegro v1.1.2.
 Loads high-detail 16-bit pixel-art backgrounds from assets/stages/ with smooth
 horizontal camera parallax (falling back seamlessly to procedural backdrops if
 external stage images are absent), and renders realistic 1:7 proportional HD

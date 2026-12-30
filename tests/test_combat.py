@@ -315,3 +315,39 @@ def test_tour_cycle_wraps_after_stage_8_with_belt_promotion_and_faster_ai(tmp_pa
     assert game.scores.best_cycle == 2
     assert game.scores.best_belt == "YELLOW BELT"
     assert get_belt_for_cycle(8)[0] == "BLACK BELT"
+
+
+def test_long_distance_jump_kick_and_high_kick_do_not_phantom_hit() -> None:
+    p1, p2 = _make_fighters(distance=155.0)
+    assert p1.start_attack("JUMP_KICK")
+    p1.update(MOVES["JUMP_KICK"]["startup"] + 0.01, p2)
+    hb = p1.get_active_hitbox()
+    assert hb is not None
+    assert not hb.colliderect(p2.get_hurtbox())
+
+    p1b, p2b = _make_fighters(distance=155.0)
+    assert p1b.start_attack("HIGH_KICK")
+    p1b.update(MOVES["HIGH_KICK"]["startup"] + 0.01, p2b)
+    hb2 = p1b.get_active_hitbox()
+    assert hb2 is not None
+    assert not hb2.colliderect(p2b.get_hurtbox())
+
+
+def test_close_range_jump_kick_connects_cleanly() -> None:
+    p1, p2 = _make_fighters(distance=95.0)
+    assert p1.start_attack("JUMP_KICK")
+    p1.update(MOVES["JUMP_KICK"]["startup"] + 0.01, p2)
+    hb = p1.get_active_hitbox()
+    assert hb is not None
+    assert hb.colliderect(p2.get_hurtbox())
+
+
+def test_difficulty_curve_scales_monotonically_by_belt() -> None:
+    from config import DIFFICULTY_LEVELS
+
+    w = DIFFICULTY_LEVELS["WHITE BELT"]
+    b = DIFFICULTY_LEVELS["BROWN BELT"]
+    k = DIFFICULTY_LEVELS["BLACK BELT"]
+    assert w["reaction_time"] > b["reaction_time"] > k["reaction_time"]
+    assert w["block_chance"] < b["block_chance"] < k["block_chance"]
+    assert w["aggression"] < b["aggression"] < k["aggression"]

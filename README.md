@@ -4,7 +4,7 @@
 
 ![Jadran Coast Duel](docs/screenshots/screen_jadran_duel.png)
 
-*In-engine capture from v1.1.1.*
+*In-engine capture from v1.1.2.*
 
 ## About this project
 
@@ -18,19 +18,19 @@ The project is shared as both a game and an educational exploration of 2D arcade
 
 - Eight Montenegrin arenas: Jadran Coast, Skadar Lake, Durmitor, Podgorica City Kvart, Kotor Bay, Ulcinj Coast, Lovćen & Cetinje, and Prokletije & Komovi.
 - Looping Montenegro Tour with escalating AI speed/aggression and belt promotions (`WHITE` → `YELLOW` → `GREEN` → `BLUE` → `PURPLE` → `BROWN` → `RED` → `BLACK BELT` → `DAN` ranks).
-- Half-point (`0.5`) and full-point (`1.0`) scoring calls with an animated referee in traditional Montenegrin attire.
+- Classic half-point (`0.5`) and full-point (`1.0`) scoring to `3.0` points with an animated referee in traditional Montenegrin attire.
 - Selectable male (`LEE`) and female (`JELENA`) fighters (`[G]`), five outfits (`[C]`), 8-way arcade moves, acrobatics and simultaneous strike clash parries.
 - Game modes: `1P MONTENEGRO TOUR`, `1P SINGLE DUEL` (White / Brown / Black Belt), `2P LOCAL DUEL` (keyboard or USB/Bluetooth gamepads), `BONUS ROUND: BALL DEFLECT`, and `PRACTICE / INTERACTIVE TUTORIAL`.
 - Persistent local high scores (`~/.local/share/kungfu-me/highscores.json`), immediate startup splash screen, pre-baked sprite cache and lazy arena loading.
 
-**Release status: v1.1.1.** Linux Mint is the primary development and playtest platform. macOS and Windows source instructions are provided below, though native execution has not yet been verified on those platforms.
+**Release status: v1.1.2.** Linux Mint is the primary development and playtest platform. macOS and Windows source instructions are provided below, though native execution has not yet been verified on those platforms.
 
 ## Quick start
 
 Download the source from the [Releases page](https://github.com/tp0x45/kungfu-me/releases) or clone the repository:
 
 ```bash
-git clone [https://github.com/tp0x45/kungfu-me.git](https://github.com/tp0x45/kungfu-me.git)
+git clone https://github.com/tp0x45/kungfu-me.git
 cd kungfu-me
 ```
 
@@ -97,7 +97,7 @@ Select a mode with Up/Down, cycle arenas with Left/Right, toggle fighter/outfit 
 |---|---|
 | ![Durmitor Tournament Stage](docs/screenshots/screen_durmitor_tour.png) | ![Local 2P Duel in City Kvart](docs/screenshots/screen_citi_kvart_local.png) |
 
-*v1.1.1 in-engine captures rendered at 1280×720.*
+*v1.1.2 in-engine captures rendered at 1280×720.*
 
 ## Documentation and development
 
@@ -114,12 +114,12 @@ source .venv/bin/activate
 pytest -v
 ```
 
-The v1.1.1 automated test suite covers combat hitboxes, strike clashes, guard rules, referee calls, bonus deflection, practice drills, sprite banks, looping Tour belt cycles and high-score persistence in headless mode.
+The v1.1.2 automated test suite covers calibrated combat hitboxes, strike clashes, guard rules, referee calls, bonus deflection, practice drills, sprite banks, belt difficulty scaling, looping Tour cycles and high-score persistence in headless mode.
 
 ## Roadmap
 
-- **Combat & Difficulty Balance:** Tighter strike reach/hitboxes, longer matches, and sharper early-cycle AI.
 - **Stage-Specific Fighters & Attire:** Dedicated male and female characters per Montenegrin stage, featuring distinct martial arts outfits and regional traditional attire.
+- **Expanded AI Tactics:** Anti-air counters and adaptive guard against repeated moves on higher belt cycles.
 
 ## License and credits
 

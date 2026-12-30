@@ -1,4 +1,4 @@
-# Fighter's Manual — KungFu Montenegro (`v1.1.1`)
+# Fighter's Manual — KungFu Montenegro (`v1.1.2`)
 
 ## 1. Game Modes & Tour Belt Cycles
 * **1P MONTENEGRO TOUR (8 STAGES + BELT CYCLES):** Battle across all 8 Montenegrin arenas (`Jadran` -> `Skadar` -> `Durmitor` -> `City Kvart` -> `Kotor` -> `Ulcinj` -> `Lovćen` -> `Prokletije`) with ball-deflection bonus rounds.

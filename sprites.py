@@ -1,7 +1,7 @@
 """
 16-bit retro arcade sprite sheet slicer, connected-component cleaner, palette
 recolorer, and edge-safe renderer for fighters and the traditional Montenegrin
-referee in KungFu Montenegro (v1.1.1).
+referee in KungFu Montenegro (v1.1.2).
 
 Uses alpha-aware surface operations so per-pixel transparency is never replaced
 by an opaque black rectangle when sprites move or recolor.

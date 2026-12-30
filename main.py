@@ -1,5 +1,5 @@
 """
-Main entry point and state machine for KungFu Montenegro (kungfu-me) v1.1.1.
+Main entry point and state machine for KungFu Montenegro (kungfu-me) v1.1.2.
 Features an immediate startup splash screen with progress indicator, persistent
 high scores, looping 8-stage Montenegro Tour cycles with belt promotions and
 escalating AI difficulty, and 16-bit retro visuals and audio.

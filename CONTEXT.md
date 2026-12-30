@@ -1,4 +1,4 @@
-# CONTEXT.md — Architecture & Technical Blueprint (`kungfu-me` v1.1.1)
+# CONTEXT.md — Architecture & Technical Blueprint (`kungfu-me` v1.1.2)
 
 ## 1. System Architecture
 **KungFu Montenegro** (`kungfu-me`) is a modular 2D arcade fighting engine built on `pygame` at a native `1280x720` virtual canvas (`60 FPS`) with smooth scaling, horizontal parallax, immediate splash-screen initialization, lazy arena loading, and persistent local progression.

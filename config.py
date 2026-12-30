@@ -1,7 +1,7 @@
 """
 Configuration, constants, resource path resolver, palettes, fighter outfits,
 selectable characters, diverse opponent profiles, 8 Montenegrin stages,
-cycle belt progression, and 8-way arcade move definitions (v1.1.1).
+cycle belt progression, and 8-way arcade move definitions (v1.1.2).
 """
 
 import os
@@ -10,7 +10,7 @@ import sys
 REPO_NAME = "kungfu-me"
 GAME_TITLE = "KUNGFU MONTENEGRO"
 GAME_SUBTITLE = "16-BIT RETRO ARCADE MARTIAL ARTS DUEL"
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 
 
 def resource_path(relative_path: str) -> str:
@@ -229,9 +229,9 @@ STAGES = [
 ]
 
 DIFFICULTY_LEVELS = {
-    "WHITE BELT": {"reaction_time": 0.40, "block_chance": 0.25, "aggression": 0.48, "preferred_range": 128},
-    "BROWN BELT": {"reaction_time": 0.23, "block_chance": 0.56, "aggression": 0.70, "preferred_range": 116},
-    "BLACK BELT": {"reaction_time": 0.13, "block_chance": 0.82, "aggression": 0.86, "preferred_range": 108},
+    "WHITE BELT": {"reaction_time": 0.30, "block_chance": 0.42, "aggression": 0.54, "preferred_range": 96},
+    "BROWN BELT": {"reaction_time": 0.19, "block_chance": 0.66, "aggression": 0.74, "preferred_range": 88},
+    "BLACK BELT": {"reaction_time": 0.12, "block_chance": 0.84, "aggression": 0.88, "preferred_range": 82},
 }
 
 TOUR_LADDER = [
@@ -373,13 +373,13 @@ PALETTE = {
 }
 
 MOVES = {
-    "JAB": {"name": "Quick Jab", "startup": 0.06, "active": 0.10, "recovery": 0.14, "points": 0.5, "reach": 96, "height_offset": -132, "box_h": 34, "knockback": 150.0, "knockdown": False, "low": False, "reverse": False},
-    "PALM": {"name": "Dragon Palm", "startup": 0.10, "active": 0.12, "recovery": 0.18, "points": 1.0, "reach": 114, "height_offset": -124, "box_h": 42, "knockback": 290.0, "knockdown": False, "low": False, "reverse": False},
-    "DIAG_PUNCH": {"name": "Rising Diagonal Punch", "startup": 0.09, "active": 0.12, "recovery": 0.19, "points": 1.0, "reach": 110, "height_offset": -162, "box_h": 44, "knockback": 280.0, "knockdown": True, "low": False, "reverse": False},
-    "LOW_PUNCH": {"name": "Low Lunge Punch", "startup": 0.07, "active": 0.11, "recovery": 0.16, "points": 0.5, "reach": 100, "height_offset": -76, "box_h": 34, "knockback": 170.0, "knockdown": False, "low": True, "reverse": False},
-    "SIDE_KICK": {"name": "Side Kick", "startup": 0.11, "active": 0.13, "recovery": 0.21, "points": 1.0, "reach": 136, "height_offset": -114, "box_h": 42, "knockback": 350.0, "knockdown": False, "low": False, "reverse": False},
-    "HIGH_KICK": {"name": "Roundhouse Head Kick", "startup": 0.13, "active": 0.13, "recovery": 0.24, "points": 1.0, "reach": 142, "height_offset": -158, "box_h": 44, "knockback": 420.0, "knockdown": True, "low": False, "reverse": False},
-    "SWEEP": {"name": "Low Foot Sweep", "startup": 0.11, "active": 0.13, "recovery": 0.23, "points": 1.0, "reach": 130, "height_offset": -40, "box_h": 34, "knockback": 270.0, "knockdown": True, "low": True, "reverse": False},
-    "BACK_KICK": {"name": "Reverse Back Kick", "startup": 0.10, "active": 0.14, "recovery": 0.21, "points": 1.0, "reach": 136, "height_offset": -118, "box_h": 46, "knockback": 370.0, "knockdown": True, "low": False, "reverse": True},
-    "JUMP_KICK": {"name": "Flying Kick", "startup": 0.06, "active": 0.26, "recovery": 0.16, "points": 1.0, "reach": 136, "height_offset": -92, "box_h": 48, "knockback": 390.0, "knockdown": True, "low": False, "reverse": False},
+    "JAB": {"name": "Quick Jab", "startup": 0.06, "active": 0.09, "recovery": 0.16, "points": 0.5, "reach": 66, "height_offset": -132, "box_h": 34, "knockback": 150.0, "knockdown": False, "low": False, "reverse": False},
+    "PALM": {"name": "Dragon Palm", "startup": 0.11, "active": 0.10, "recovery": 0.22, "points": 1.0, "reach": 78, "height_offset": -124, "box_h": 42, "knockback": 290.0, "knockdown": False, "low": False, "reverse": False},
+    "DIAG_PUNCH": {"name": "Rising Diagonal Punch", "startup": 0.10, "active": 0.10, "recovery": 0.23, "points": 1.0, "reach": 76, "height_offset": -162, "box_h": 44, "knockback": 280.0, "knockdown": True, "low": False, "reverse": False},
+    "LOW_PUNCH": {"name": "Low Lunge Punch", "startup": 0.07, "active": 0.09, "recovery": 0.18, "points": 0.5, "reach": 68, "height_offset": -76, "box_h": 34, "knockback": 170.0, "knockdown": False, "low": True, "reverse": False},
+    "SIDE_KICK": {"name": "Side Kick", "startup": 0.12, "active": 0.11, "recovery": 0.25, "points": 1.0, "reach": 90, "height_offset": -114, "box_h": 42, "knockback": 350.0, "knockdown": False, "low": False, "reverse": False},
+    "HIGH_KICK": {"name": "Roundhouse Head Kick", "startup": 0.14, "active": 0.11, "recovery": 0.28, "points": 1.0, "reach": 94, "height_offset": -158, "box_h": 44, "knockback": 420.0, "knockdown": True, "low": False, "reverse": False},
+    "SWEEP": {"name": "Low Foot Sweep", "startup": 0.12, "active": 0.11, "recovery": 0.27, "points": 1.0, "reach": 88, "height_offset": -40, "box_h": 34, "knockback": 270.0, "knockdown": True, "low": True, "reverse": False},
+    "BACK_KICK": {"name": "Reverse Back Kick", "startup": 0.11, "active": 0.11, "recovery": 0.25, "points": 1.0, "reach": 88, "height_offset": -118, "box_h": 46, "knockback": 370.0, "knockdown": True, "low": False, "reverse": True},
+    "JUMP_KICK": {"name": "Flying Kick", "startup": 0.09, "active": 0.14, "recovery": 0.22, "points": 1.0, "reach": 84, "height_offset": -92, "box_h": 48, "knockback": 390.0, "knockdown": True, "low": False, "reverse": False},
 }
