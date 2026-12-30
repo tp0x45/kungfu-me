@@ -254,9 +254,11 @@ def _generate_sliced_previews(pose_dir: str) -> None:
 
 def _generate_screenshots(shot_dir: str) -> None:
     renderer = ArcadeRenderer()
-    o0 = FIGHTER_OUTFITS[0]
-    o1 = FIGHTER_OUTFITS[1]
-    o2 = FIGHTER_OUTFITS[2]
+    o0 = FIGHTER_OUTFITS[0]  # Dragon Yellow
+    o1 = FIGHTER_OUTFITS[1]  # Classic White Gi
+    o2 = FIGHTER_OUTFITS[2]  # Adriatic Blue Gi
+    o3 = FIGHTER_OUTFITS[3]  # Shadow Black
+    o4 = FIGHTER_OUTFITS[4]  # Crimson Montenegro
 
     p1 = Fighter(
         name="LEE (P1)",
@@ -269,33 +271,47 @@ def _generate_screenshots(shot_dir: str) -> None:
         belt_color=o0["belt"],
     )
     p2 = Fighter(
-        name="BOJAN (BAR)",
+        name="MILENA (ZETA)",
         x=845.0,
         facing=-1,
-        suit_color=o1["suit"],
-        shade_color=o1["shade"],
-        highlight_color=o1["highlight"],
-        stripe_color=o1["stripe"],
-        belt_color=o1["belt"],
+        suit_color=o2["suit"],
+        shade_color=o2["shade"],
+        highlight_color=o2["highlight"],
+        stripe_color=o2["stripe"],
+        belt_color=o2["belt"],
         is_ai=True,
     )
 
+    # 1. Jadran Coast: LEE (M, Yellow) vs MILENA (F, Adriatic Blue)
+    p1.apply_profile(name="LEE (P1)", gender="M", hair_style="black", body_scale=1.0, outfit=o0)
+    p2.apply_profile(name="MILENA (ZETA)", gender="F", hair_style="chestnut", body_scale=0.96, outfit=o2)
+    p1.score = 1.0
+    p2.score = 0.5
     renderer.set_stage(0)
     s1 = pygame.Surface((BASE_WIDTH, BASE_HEIGHT))
     renderer.render_fight(s1, p1, p2, 54.0, 1.2, "1P - WHITE BELT", "SFX + MUSIC")
     pygame.image.save(s1, os.path.join(shot_dir, "screen_jadran_duel.png"))
 
+    # 2. Durmitor Tour: JELENA (F, Crimson) vs VUK (M, Shadow Black)
+    p1.apply_profile(name="JELENA (P1)", gender="F", hair_style="chestnut", body_scale=0.96, outfit=o4)
+    p2.apply_profile(name="VUK (DURMITOR)", gender="M", hair_style="silver", body_scale=1.03, outfit=o3)
+    p1.score = 2.0
+    p2.score = 1.0
     renderer.set_stage(2)
-    p2.name = "VUK (DURMITOR)"
-    p2.suit_color = o2["suit"]
-    p2.shade_color = o2["shade"]
     s2 = pygame.Surface((BASE_WIDTH, BASE_HEIGHT))
-    renderer.render_fight(s2, p1, p2, 48.0, 2.4, "C1 - 3/8", "SFX + MUSIC", belt_name="WHITE BELT", run_points=2650, best_points=4200)
+    renderer.render_fight(
+        s2, p1, p2, 48.0, 2.4, "C1 - 3/8", "SFX + MUSIC",
+        belt_name="WHITE BELT", run_points=2650, best_points=4200,
+    )
     pygame.image.save(s2, os.path.join(shot_dir, "screen_durmitor_tour.png"))
 
-    renderer.set_stage(3)
-    p2.name = "MARKO (P2)"
+    # 3. City Kvart 2P Local Duel: JELENA (F, Classic White) vs MARKO (M, Adriatic Blue)
+    p1.apply_profile(name="JELENA (P1)", gender="F", hair_style="black", body_scale=0.96, outfit=o1)
+    p2.apply_profile(name="MARKO (P2)", gender="M", hair_style="auburn", body_scale=1.0, outfit=o2)
     p2.is_ai = False
+    p1.score = 1.5
+    p2.score = 1.5
+    renderer.set_stage(3)
     s3 = pygame.Surface((BASE_WIDTH, BASE_HEIGHT))
     renderer.render_fight(s3, p1, p2, 50.0, 3.6, "2P LOCAL DUEL", "SFX + MUSIC")
     pygame.image.save(s3, os.path.join(shot_dir, "screen_citi_kvart_local.png"))
